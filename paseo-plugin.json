@@ -1,0 +1,9 @@
+{
+  "id": "paseo-image-viewer",
+  "name": "Image viewer",
+  "description": "See images in the chat, enlarge them, and keep one open in a side panel while you keep prompting",
+  "media": [],
+  "requirements": {
+    "paseo": ">=0.18.2"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "name": "paseo-image-viewer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Paseo plugin: see images in the chat, enlarge them, and keep one open in a side panel while you keep prompting",
+  "keywords": [
+    "paseo",
+    "paseo-plugin",
+    "image",
+    "viewer",
+    "lightbox",
+    "ai-agents"
+  ],
+  "license": "MIT",
+  "author": "Kevin Mattutat",
+  "homepage": "https://github.com/kevmtt/paseo-image-viewer#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kevmtt/paseo-image-viewer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kevmtt/paseo-image-viewer/issues"
+  },
+  "files": [
+    "paseo-plugin.json",
+    "OVERVIEW.md",
+    "OVERVIEW.*.md",
+    "index.client.ts",
+    "index.client.tsx",
+    "index.server.ts",
+    "index.server.tsx",
+    "client/",
+    "server/",
+    "shared/"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@getpaseo/plugin": "0.18.1",
+    "@types/node": "^22.20.7",
+    "@types/react": "~19.2.0",
+    "react": "19.1.0",
+    "react-native": "0.81.5",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "zod": "^4.4.3"
+  }
+}

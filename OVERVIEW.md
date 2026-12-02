@@ -1,0 +1,27 @@
+Image viewer shows image files where you are working: in the chat, in a full-window detail view, and in a side panel that stays open next to the chat while you keep writing prompts.
+
+## What it does
+
+When an agent creates or changes an image during a turn, the image appears in the chat when the turn ends. Press it to open the detail view, where you can zoom with the mouse wheel, the buttons or a double tap, and drag to pan. Escape closes the view, and the arrow keys step through the other images of the same chat row.
+
+Ask an agent to "open that image in Paseo" or "open it in the side panel" and it opens in the panel on the right. The chat stays usable beside it. The panel keeps a strip of the images it has shown. You can also open the panel yourself: press **Open in side panel** in the detail view, type `/image <path>` in the composer, or pick **Open image viewer** in the Command Center.
+
+## How it works
+
+An image is shown on its own when the agent mentioned its path during the turn and the file was created or modified while the turn was running. Images that were only read or listed are left out. At most six images are shown per turn.
+
+Agents reach the viewer in two ways. With Paseo's agent tools enabled on the host, they get two tools, `show_image` and `open_image_panel`, which act immediately. On any host, they can also write a line such as `Open image in side panel: <path>` in their reply; the plugin acts on it when the turn ends.
+
+The plugin adds its own rows to the chat and registers no timeline transformer, so it does not compete with plugins that restyle messages and tool calls.
+
+## Setup
+
+No settings, accounts or external tools. Works on macOS, Windows and Linux hosts with Paseo 0.18.2 or newer. The agent tools need Paseo's own agent tools setting to be on; everything else works without it.
+
+## Data and limits
+
+The daemon half of the plugin reads image files from the daemon machine's disk and sends them to your Paseo app. It accepts PNG, JPEG, GIF, WebP, AVIF, BMP and SVG files up to 20 MB, and only when the file's content matches its extension. It writes no files and makes no network requests.
+
+One short paragraph is appended to each agent's system prompt to describe the two reply lines, and the two tool definitions are sent when tools are enabled. Both go to your agent provider as part of the session. Image contents are not sent to the provider by this plugin.
+
+Chat rows store the file's path, name, size, pixel dimensions and modification time in the agent's timeline. The side panel's history is kept in the daemon's memory and is empty after a daemon restart. Images at web addresses are not fetched; the file has to be on a local disk of the daemon machine.
