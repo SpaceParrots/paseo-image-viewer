@@ -2,6 +2,15 @@
 
 Notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-02
+
+### Changed
+
+- Every chat session has its own gallery. The side panel shows the gallery of the session you are working in, and a row of pills switches to the galleries of other sessions in the workspace. In 0.2.0 one gallery collected the images of the whole workspace.
+- A gallery holds up to 50 images, down from 200.
+- Archiving a chat removes its gallery. Files stay on disk.
+- Galleries saved by 0.2.0 are not carried over.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added
@@ -35,5 +44,6 @@ First release.
 - Reply lines `Show image in chat: <path>` and `Open image in side panel: <path>` for hosts without agent tools.
 - `/image [path]` slash command and an "Open image viewer" Command Center item.
 
+[0.3.0]: https://github.com/kevmtt/paseo-image-viewer/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kevmtt/paseo-image-viewer/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/kevmtt/paseo-image-viewer/releases/tag/v0.1.0

@@ -3,10 +3,13 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { z } from "zod";
 
-/** Gallery contents as saved: image paths by workspace ID. */
-export type SavedGalleries = Record<string, string[]>;
+/** Gallery contents as saved: the workspace and the image paths of each session, by agent ID. */
+export type SavedGalleries = Record<string, { workspaceId: string; paths: string[] }>;
 
-const savedGalleriesSchema = z.record(z.string(), z.array(z.string()));
+const savedGalleriesSchema = z.record(
+  z.string(),
+  z.object({ workspaceId: z.string(), paths: z.array(z.string()) }),
+);
 
 /** Where the galleries are saved: inside the Paseo home, next to Paseo's own data. */
 export function galleryFilePath(env: NodeJS.ProcessEnv = process.env): string {

@@ -9,7 +9,7 @@ A [Paseo](https://paseo.sh) plugin that puts images where you are working: in th
 
 - **Images in the chat.** When an agent creates or changes an image during a turn, it appears in the chat when the turn ends. You do not have to ask.
 - **A detail view.** Press an image in the chat to see it over the whole window. Zoom with the mouse wheel, the buttons or a double tap, and drag to pan.
-- **A side panel that is a gallery.** Say "open that image in Paseo" and the agent opens it in the panel on the right. The chat stays usable, so you can look at the image and write the next prompt at the same time. The panel collects every image of the workspace: step through them, jump to one from the list, and remove the ones you no longer need.
+- **A side panel that is a gallery.** Say "open that image in Paseo" and the agent opens it in the panel on the right. The chat stays usable, so you can look at the image and write the next prompt at the same time. The panel collects the images of the chat session you are working in: step through them, jump to one from the list, and remove the ones you no longer need.
 - **A menu on every image.** Right-click an image in the chat, or press the three-dot button in a viewer, for the file actions you know from Paseo's Files browser: copy path, reveal in the file manager, download, add to chat, rename, duplicate, delete.
 - **An "Open with" choice in the Files browser.** Images you open from Paseo's Files browser can open in this viewer.
 - **No fight with other chat plugins.** The plugin adds its own rows to the chat and leaves every other row alone. It works alongside beautiful-chat and similar plugins that restyle the timeline. [Why this matters](#works-with-other-chat-plugins).
@@ -59,7 +59,9 @@ An image counts as "from this turn" when the agent mentioned its path and the fi
 
 ### The gallery
 
-The side panel lists the images of the workspace, oldest first, one entry per file path. An image that is written again keeps its place and shows the new version. Images get into the gallery when they appear in the chat, when they are opened in the side panel, and when you press **Add to gallery** in the file tab.
+Every chat session has its own gallery: the images that appeared in that chat or were opened from it, oldest first, one entry per file path. An image that is written again keeps its place and shows the new version.
+
+The side panel shows one gallery at a time. It turns to a session when you send a prompt there or open an image from it. When other sessions of the workspace have images too, a row of pills at the top of the panel names them; press one to look at that gallery. Images you add from the Files browser with **Add to gallery** join the gallery on display.
 
 | Control | Effect |
 | --- | --- |
@@ -69,7 +71,7 @@ The side panel lists the images of the workspace, oldest first, one entry per fi
 | **Remove from gallery** | Takes the image out of the gallery. The file stays on disk. |
 | **⋯** | Opens the image menu. |
 
-The gallery holds up to 200 images per workspace and survives daemon restarts. Files that no longer exist, or cannot be read, are dropped when the daemon starts.
+A gallery holds up to 50 images; beyond that the oldest leave it. Galleries survive daemon restarts, and files that no longer exist, or cannot be read, are dropped when the daemon starts. Archiving a chat removes its gallery. The files stay on disk in every case.
 
 ### The image menu
 
@@ -132,6 +134,7 @@ This plugin registers no transformer. Its image rows are appended by the daemon 
 - Paseo's built-in image viewer cannot be opened from a plugin in Paseo 0.18.2. The plugin joins the Files browser as an "Open with" choice instead.
 - Tooltips and right-click need a pointer. On touch screens, long-press an image in the chat for its menu.
 - Images are sent to the app at full size, also for thumbnails. Chats with many very large images use more memory than a thumbnailing viewer would.
+- Paseo does not tell a plugin which chat is on screen. The panel follows the chat you last sent a prompt in or opened an image from; after merely switching tabs, use the pills to change the gallery.
 - If the same workspace is open in several app windows or devices, a request to open the side panel opens it in all of them.
 - The file has to be on a local disk of the machine that runs the daemon. Images at `http(s)` URLs are not fetched, and network shares (`\\host\share\…`) are refused.
 - On iOS and Android, formats the platform cannot decode (SVG, and AVIF on older systems) show a message instead of the image.
@@ -142,7 +145,7 @@ This plugin registers no transformer. Its image rows are appended by the daemon 
 - **What it changes on disk.** Only what you ask for through the image menu: rename, duplicate and delete. Each of them passes the same image check first, stays inside the file's folder and never overwrites another file. **Reveal** starts the file manager of the daemon machine. Nothing in the plugin does any of this on its own, and agents have no tool for it.
 - **Where image data goes.** From the daemon to your Paseo app, over the connection Paseo already uses. Nowhere else. The plugin makes no network requests and has no telemetry.
 - **What it sends to your agent provider.** One short paragraph is appended to each agent's system prompt (the note about directive lines, under 200 tokens), and the two tool definitions when tools are enabled. Tool results are one line of text such as "Showing chart.png in the chat." Image contents are not sent to the provider by this plugin.
-- **What it stores.** Chat rows are stored by Paseo in the agent's timeline and contain the file's path, name, size, pixel dimensions and modification time. The galleries are saved as a list of file paths per workspace in `plugin-data/paseo-image-viewer/galleries.json` inside the Paseo home (`~/.paseo` unless `PASEO_HOME` says otherwise). Nothing else is persisted.
+- **What it stores.** Chat rows are stored by Paseo in the agent's timeline and contain the file's path, name, size, pixel dimensions and modification time. The galleries are saved as a list of file paths per chat session in `plugin-data/paseo-image-viewer/galleries.json` inside the Paseo home (`~/.paseo` unless `PASEO_HOME` says otherwise). Nothing else is persisted.
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md).
 

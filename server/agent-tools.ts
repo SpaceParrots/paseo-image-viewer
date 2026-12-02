@@ -44,7 +44,7 @@ export function createAgentTools(store: ViewerStore, shown: ShownImages): AgentT
           source: "tool",
         });
         shown.mark(agent.id, image);
-        if (agent.workspaceId) store.add(agent.workspaceId, image);
+        if (agent.workspaceId) store.add({ agentId: agent.id, workspaceId: agent.workspaceId }, image);
         return { text: `Showing ${image.name} in the chat.`, structuredContent: { path: image.path } };
       }),
   });
@@ -64,7 +64,7 @@ export function createAgentTools(store: ViewerStore, shown: ShownImages): AgentT
           return { isError: true, text: "This agent has no workspace, so there is no side panel to open." };
         }
         const image = await describeImage(path, agent.cwd);
-        store.show(agent.workspaceId, image);
+        store.show({ agentId: agent.id, workspaceId: agent.workspaceId }, image);
         store.requestPanel({ workspaceId: agent.workspaceId, agentId: agent.id });
         return { text: `Opened ${image.name} in the side panel.`, structuredContent: { path: image.path } };
       }),

@@ -28,8 +28,12 @@ export const showInPanelRpc = defineRpc({
   output: z.object({ image: imageRefSchema }),
 });
 
-/** The image gallery of one workspace. */
+/** What a workspace's side panel shows: the gallery of one session, and which others there are. */
 export const viewerStateSchema = z.object({
+  /** The session whose gallery this is; null while the workspace has none. */
+  agentId: z.string().nullable(),
+  /** Every session of the workspace that has images, with how many. */
+  sessions: z.array(z.object({ agentId: z.string(), count: z.number().int().positive() })),
   /** Path of the image the side panel opens on; null while the gallery is empty. */
   currentPath: z.string().nullable(),
   /** One entry per file path, oldest first. */
@@ -59,10 +63,17 @@ export const panelRequestSubscription = defineSubscription({
   event: panelRequestSchema,
 });
 
-/** Takes an image out of a workspace's gallery. The file stays on disk. */
+/** Takes an image out of a session's gallery. The file stays on disk. */
 export const removeFromGalleryRpc = defineRpc({
   name: "gallery.remove",
-  input: z.object({ workspaceId: z.string().min(1), path: z.string().min(1) }),
+  input: z.object({ agentId: z.string().min(1), path: z.string().min(1) }),
+  output: z.object({}),
+});
+
+/** Turns a workspace's side panel to the gallery of another session. */
+export const focusSessionRpc = defineRpc({
+  name: "gallery.focus",
+  input: z.object({ workspaceId: z.string().min(1), agentId: z.string().min(1) }),
   output: z.object({}),
 });
 

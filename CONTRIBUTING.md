@@ -44,18 +44,20 @@ turn ends ── files changed in the turn ──┤
                     ├─ directives.ts     the reply lines and the agent instructions
                     ├─ agent-tools.ts    the two tools
                     ├─ chat-rows.ts      append a row to the chat
-                    ├─ viewer-store.ts   the gallery of each workspace
+                    ├─ viewer-store.ts   the gallery of each chat session
                     ├─ gallery-file.ts   save and load the galleries
                     └─ file-actions.ts   rename, duplicate, delete, reveal
                                          │
         timeline row (image-row)         │  subscriptions: viewer.state, viewer.requests
         RPC: image.read, viewer.show,    │
-        gallery.remove, file.*           │
+        gallery.remove, gallery.focus,   │
+        file.*                           │
                                          ▼
                     app half (client/)
                     ├─ image-row.tsx       the chat row
                     ├─ lightbox.tsx        the detail view
                     ├─ viewer-panel.tsx    the side panel (gallery header and list)
+                    ├─ session-switcher.tsx  pick the gallery of another chat
                     ├─ file-panel.tsx      the viewer as a tab of the Files browser
                     ├─ image-menu.tsx      the image menu and its dialogs
                     ├─ menu.tsx, controls.tsx, dialogs.tsx   popup menu, tooltips, dialogs

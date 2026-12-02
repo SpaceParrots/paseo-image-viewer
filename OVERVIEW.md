@@ -4,7 +4,7 @@ Image viewer shows image files where you are working: in the chat, in a full-win
 
 When an agent creates or changes an image during a turn, the image appears in the chat when the turn ends. Press it to open the detail view, where you can zoom with the mouse wheel, the buttons or a double tap, and drag to pan. Escape closes the view, and the arrow keys step through the other images of the same chat row.
 
-Ask an agent to "open that image in Paseo" or "open it in the side panel" and it opens in the panel on the right. The chat stays usable beside it. The panel is a gallery of the workspace's images: step through them, pick one from the list, and remove the ones you no longer need. You can also open the panel yourself: press **Open to the side** in the detail view, type `/image <path>` in the composer, or pick **Open image viewer** in the Command Center.
+Ask an agent to "open that image in Paseo" or "open it in the side panel" and it opens in the panel on the right. The chat stays usable beside it. The panel is a gallery of the images of the chat session you are working in: step through them, pick one from the list, and remove the ones you no longer need. You can also open the panel yourself: press **Open to the side** in the detail view, type `/image <path>` in the composer, or pick **Open image viewer** in the Command Center.
 
 Right-click an image in the chat, or press the three-dot button in a viewer, for a menu with the file actions of Paseo's Files browser: copy path, reveal in the file manager, download, add to chat, rename, duplicate and delete. Images opened from the Files browser can open in this viewer too; Paseo asks once which viewer to use.
 

@@ -6,10 +6,11 @@ import { deleteImage, duplicateImage, renameImage, revealImage } from "./server/
 import { createGalleryWriter, galleryFilePath, readGalleries } from "./server/gallery-file";
 import { describeImage, loadImage, resolveImagePath } from "./server/image-files";
 import { createTurnWatcher } from "./server/turn-watcher";
-import { type ViewerStore, createViewerStore } from "./server/viewer-store";
+import { type ViewerStore, createViewerStore, workspaceSession } from "./server/viewer-store";
 import {
   deleteFileRpc,
   duplicateFileRpc,
+  focusSessionRpc,
   hostInfoRpc,
   panelRequestSubscription,
   readImageRpc,
@@ -36,10 +37,10 @@ function untilAborted(signal: AbortSignal, unsubscribe: () => void): void {
 /** Fills the galleries from the last run. Files that are gone or no longer images are left out. */
 async function restoreGalleries(store: ViewerStore, file: string): Promise<void> {
   const saved = await readGalleries(file);
-  for (const [workspaceId, paths] of Object.entries(saved)) {
+  for (const [agentId, { workspaceId, paths }] of Object.entries(saved)) {
     const described = await Promise.allSettled(paths.map((path) => describeImage(path, null)));
     store.restore(
-      workspaceId,
+      { agentId, workspaceId },
       described.flatMap((result) => (result.status === "fulfilled" ? [result.value] : [])),
     );
   }
@@ -66,13 +67,20 @@ export default function contribute(server: PluginServerContext) {
 
   server.handle(showInPanelRpc, async ({ workspaceId, agentId, path, cwd }) => {
     const image = await describeImage(path, cwd);
-    store.show(workspaceId, image);
+    // Without a chat, as from the Files browser, the image joins the gallery on display.
+    const session = agentId ?? store.get(workspaceId).agentId;
+    store.show(session ? { agentId: session, workspaceId } : workspaceSession(workspaceId), image);
     store.requestPanel({ workspaceId, agentId });
     return { image };
   });
 
-  server.handle(removeFromGalleryRpc, ({ workspaceId, path }) => {
-    store.remove(workspaceId, path);
+  server.handle(removeFromGalleryRpc, ({ agentId, path }) => {
+    store.remove(agentId, path);
+    return {};
+  });
+
+  server.handle(focusSessionRpc, (session) => {
+    store.focus(session);
     return {};
   });
 
@@ -121,6 +129,8 @@ export default function contribute(server: PluginServerContext) {
     }),
     server.addHook("agent.turn.before", async ({ agent }) => {
       watcher.turnStarted(agent.id);
+      // The panel follows the chat that is being worked in.
+      if (agent.workspaceId && !agent.background) store.focus({ agentId: agent.id, workspaceId: agent.workspaceId });
     }),
     server.addHook("agent.turn.after", async ({ agent, turnId }, { paseo }) => {
       try {
@@ -129,6 +139,9 @@ export default function contribute(server: PluginServerContext) {
         // A failed scan must not surface as a failed turn; the plugin log keeps the reason.
         console.error("[image-viewer] could not show this turn's images:", error);
       }
+    }),
+    server.addHook("agent.archive.after", async ({ agent }) => {
+      store.forget(agent.id);
     }),
     server.addHook("agent.close.after", async ({ agent }) => {
       watcher.forget(agent.id);

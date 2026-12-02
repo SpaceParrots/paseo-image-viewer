@@ -126,13 +126,13 @@ export function createTurnWatcher(
         await appendImageRow(paseo, agent.id, `turn-${turnId}`, { images, caption: null, source: "detected" });
         for (const image of images) {
           shown.mark(agent.id, image);
-          if (agent.workspaceId) store.add(agent.workspaceId, image);
+          if (agent.workspaceId) store.add({ agentId: agent.id, workspaceId: agent.workspaceId }, image);
         }
       }
 
       const [forPanel] = await describeExisting(pathsFor("panel").slice(-1), agent.cwd);
       if (forPanel && agent.workspaceId) {
-        store.show(agent.workspaceId, forPanel);
+        store.show({ agentId: agent.id, workspaceId: agent.workspaceId }, forPanel);
         store.requestPanel({ workspaceId: agent.workspaceId, agentId: agent.id });
       }
     },

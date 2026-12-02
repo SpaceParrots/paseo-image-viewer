@@ -3,25 +3,27 @@ import { copyText, useToast } from "@getpaseo/plugin/client/ui";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import type { ImageRef } from "../shared/images";
-import { type ViewerState, removeFromGalleryRpc, viewerStateSubscription } from "../shared/rpc";
+import { type ViewerState, focusSessionRpc, removeFromGalleryRpc, viewerStateSubscription } from "../shared/rpc";
 import { GalleryHeader } from "./gallery-header";
 import { GalleryList } from "./gallery-list";
 import type { Point } from "./geometry";
 import { ImageMenu } from "./image-menu";
 import { ImageStage, StageMessage } from "./image-stage";
+import { SessionSwitcher } from "./session-switcher";
 
 const EMPTY_HINT =
-  "No images yet. Images that agents create show up here. You can also ask an agent to open an image in the side panel, or run /image <path>.";
+  "No images in this session yet. Images that the agent creates show up here. You can also ask it to open an image in the side panel, or run /image <path>.";
 
 /**
- * The side panel: a gallery of the workspace's images. The daemon keeps the list and says which
- * image to open on; stepping through the gallery is local to this panel until the next image is
- * explicitly shown.
+ * The side panel: the gallery of one chat session. The daemon keeps the galleries, turns the
+ * panel to the session that is being worked in and says which image to open on; stepping through
+ * the gallery is local to this panel until the next image is explicitly shown.
  */
 export function ViewerPanel({ workspaceId, theme, host }: PluginWorkspacePanelProps) {
   const [state, setState] = useState<ViewerState | null>(null);
   const subscription = useSubscription(viewerStateSubscription, { workspaceId }, setState);
   const removeFromGallery = useRpc(removeFromGalleryRpc);
+  const focusSession = useRpc(focusSessionRpc);
   const baseDir = useWorkspace(workspaceId, (workspace) => workspace.directory);
   const toast = useToast();
 
@@ -29,12 +31,23 @@ export function ViewerPanel({ workspaceId, theme, host }: PluginWorkspacePanelPr
   const [listOpen, setListOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<Point | null>(null);
 
-  // An image shown on request takes over from whatever was picked by hand.
+  // An image shown on request, or another session, takes over from whatever was picked by hand.
   const revision = state?.revision ?? 0;
+  const agentId = state?.agentId ?? null;
   useEffect(() => {
     setPickedPath(null);
     setListOpen(false);
-  }, [revision]);
+  }, [revision, agentId]);
+
+  const report = (error: unknown) => toast.error(error instanceof Error ? error.message : String(error));
+  const switcher = (
+    <SessionSwitcher
+      sessions={state?.sessions ?? []}
+      currentAgentId={agentId}
+      theme={theme}
+      onSelect={(next) => focusSession({ workspaceId, agentId: next }).catch(report)}
+    />
+  );
 
   if (subscription.status === "error") {
     return <StageMessage text={subscription.error.message} theme={theme} danger />;
@@ -42,9 +55,10 @@ export function ViewerPanel({ workspaceId, theme, host }: PluginWorkspacePanelPr
   const images = state?.images ?? [];
   const find = (path: string | null | undefined) => images.find((entry) => entry.path === path);
   const image = find(pickedPath) ?? find(state?.currentPath) ?? images.at(-1);
-  if (!state || !image) {
+  if (!state || !agentId || !image) {
     return (
       <View style={{ flex: 1, backgroundColor: theme.colors.surface0 }}>
+        {switcher}
         <StageMessage text={state ? EMPTY_HINT : "Loading…"} theme={theme} />
       </View>
     );
@@ -59,9 +73,7 @@ export function ViewerPanel({ workspaceId, theme, host }: PluginWorkspacePanelPr
       // Stay where the removed image was: its successor moves up into this position.
       setPickedPath((images[index + 1] ?? images[index - 1])?.path ?? null);
     }
-    removeFromGallery({ workspaceId, path: target.path }).catch((error: unknown) =>
-      toast.error(error instanceof Error ? error.message : String(error)),
-    );
+    removeFromGallery({ agentId, path: target.path }).catch(report);
   };
 
   const copyPath = () =>
@@ -72,6 +84,7 @@ export function ViewerPanel({ workspaceId, theme, host }: PluginWorkspacePanelPr
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.surface0 }}>
+      {switcher}
       <GalleryHeader
         image={image}
         index={index}
@@ -102,7 +115,7 @@ export function ViewerPanel({ workspaceId, theme, host }: PluginWorkspacePanelPr
         image={image}
         anchor={menuAnchor}
         theme={theme}
-        scope={{ hostId: host.id, workspaceId, agentId: null, baseDir }}
+        scope={{ hostId: host.id, workspaceId, agentId: agentId.startsWith("workspace:") ? null : agentId, baseDir }}
         canOpenToSide={false}
         onClose={() => setMenuAnchor(null)}
         onRemoveFromGallery={() => remove(image)}
