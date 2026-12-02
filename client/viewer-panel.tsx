@@ -1,114 +1,47 @@
-import { type PluginHostProps, type PluginWorkspacePanelProps, useSubscription } from "@getpaseo/plugin/client";
-import { Icon, ScrollView, copyText, useToast } from "@getpaseo/plugin/client/ui";
+import { type PluginWorkspacePanelProps, useRpc, useSubscription, useWorkspace } from "@getpaseo/plugin/client";
+import { copyText, useToast } from "@getpaseo/plugin/client/ui";
 import { useEffect, useState } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { View } from "react-native";
 import type { ImageRef } from "../shared/images";
-import { type ViewerState, viewerStateSubscription } from "../shared/rpc";
-import { ImageStage, StageMessage, imageFacts } from "./image-stage";
-import { useImageUri } from "./use-image";
-
-type Theme = PluginHostProps["theme"];
+import { type ViewerState, removeFromGalleryRpc, viewerStateSubscription } from "../shared/rpc";
+import { GalleryHeader } from "./gallery-header";
+import { GalleryList } from "./gallery-list";
+import type { Point } from "./geometry";
+import { ImageMenu } from "./image-menu";
+import { ImageStage, StageMessage } from "./image-stage";
 
 const EMPTY_HINT =
-  "No image yet. Ask the agent to open an image in the side panel, click an image in the chat, or run /image <path>.";
-
-const STRIP_TILE = 52;
-/** Each tile loads its image in full, so the strip shows the most recent ones only. */
-const STRIP_LIMIT = 12;
-
-function StripTile({
-  image,
-  selected,
-  theme,
-  onPress,
-}: {
-  image: ImageRef;
-  selected: boolean;
-  theme: Theme;
-  onPress: () => void;
-}) {
-  const state = useImageUri(image);
-  return (
-    <Pressable
-      accessibilityRole="imagebutton"
-      accessibilityLabel={`Show ${image.name}`}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={{
-        width: STRIP_TILE,
-        height: STRIP_TILE,
-        overflow: "hidden",
-        borderRadius: 8,
-        borderWidth: selected ? 2 : 1,
-        borderColor: selected ? theme.colors.accent : theme.colors.border,
-        backgroundColor: theme.colors.surface1,
-      }}
-    >
-      {state.status === "ready" ? (
-        <Image source={{ uri: state.uri }} resizeMode="cover" style={{ width: "100%", height: "100%" }} />
-      ) : null}
-    </Pressable>
-  );
-}
-
-function PanelHeader({ image, theme }: { image: ImageRef; theme: Theme }) {
-  const toast = useToast();
-  const copyPath = () =>
-    copyText(image.path).then(
-      () => toast.show("Path copied"),
-      () => toast.error("Could not copy the path"),
-    );
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        paddingVertical: 8,
-        paddingHorizontal: 12,
-        borderBottomWidth: 1,
-        borderBottomColor: theme.colors.border,
-      }}
-    >
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: "600", color: theme.colors.foreground }}>
-          {image.name}
-        </Text>
-        <Text numberOfLines={1} style={{ fontSize: 11, color: theme.colors.foregroundMuted }}>
-          {imageFacts(image)}
-        </Text>
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Copy file path"
-        onPress={copyPath}
-        style={{ padding: 7, borderRadius: 6 }}
-      >
-        <Icon name="Copy" size={15} color={theme.colors.foregroundMuted} />
-      </Pressable>
-    </View>
-  );
-}
+  "No images yet. Images that agents create show up here. You can also ask an agent to open an image in the side panel, or run /image <path>.";
 
 /**
- * The side panel: the workspace's current image, zoomable, above a strip of the images shown
- * before it. The daemon decides which image is current; picking one from the strip only changes
- * this panel, until the next image arrives.
+ * The side panel: a gallery of the workspace's images. The daemon keeps the list and says which
+ * image to open on; stepping through the gallery is local to this panel until the next image is
+ * explicitly shown.
  */
-export function ViewerPanel({ workspaceId, theme }: PluginWorkspacePanelProps) {
+export function ViewerPanel({ workspaceId, theme, host }: PluginWorkspacePanelProps) {
   const [state, setState] = useState<ViewerState | null>(null);
   const subscription = useSubscription(viewerStateSubscription, { workspaceId }, setState);
-  const [pickedPath, setPickedPath] = useState<string | null>(null);
+  const removeFromGallery = useRpc(removeFromGalleryRpc);
+  const baseDir = useWorkspace(workspaceId, (workspace) => workspace.directory);
+  const toast = useToast();
 
-  // Whatever the daemon shows next takes over from an image picked by hand.
+  const [pickedPath, setPickedPath] = useState<string | null>(null);
+  const [listOpen, setListOpen] = useState(false);
+  const [menuAnchor, setMenuAnchor] = useState<Point | null>(null);
+
+  // An image shown on request takes over from whatever was picked by hand.
   const revision = state?.revision ?? 0;
-  useEffect(() => setPickedPath(null), [revision]);
-  const current = state?.images.find((image) => image.path === state.currentPath) ?? null;
+  useEffect(() => {
+    setPickedPath(null);
+    setListOpen(false);
+  }, [revision]);
 
   if (subscription.status === "error") {
     return <StageMessage text={subscription.error.message} theme={theme} danger />;
   }
-  const image = state?.images.find((entry) => entry.path === pickedPath) ?? current;
+  const images = state?.images ?? [];
+  const find = (path: string | null | undefined) => images.find((entry) => entry.path === path);
+  const image = find(pickedPath) ?? find(state?.currentPath) ?? images.at(-1);
   if (!state || !image) {
     return (
       <View style={{ flex: 1, backgroundColor: theme.colors.surface0 }}>
@@ -117,25 +50,67 @@ export function ViewerPanel({ workspaceId, theme }: PluginWorkspacePanelProps) {
     );
   }
 
+  const index = images.indexOf(image);
+  const step = (direction: -1 | 1) =>
+    setPickedPath(images[(index + direction + images.length) % images.length].path);
+
+  const remove = (target: ImageRef) => {
+    if (target.path === image.path) {
+      // Stay where the removed image was: its successor moves up into this position.
+      setPickedPath((images[index + 1] ?? images[index - 1])?.path ?? null);
+    }
+    removeFromGallery({ workspaceId, path: target.path }).catch((error: unknown) =>
+      toast.error(error instanceof Error ? error.message : String(error)),
+    );
+  };
+
+  const copyPath = () =>
+    copyText(image.path).then(
+      () => toast.show("Path copied"),
+      () => toast.error("Could not copy the path"),
+    );
+
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.surface0 }}>
-      <PanelHeader image={image} theme={theme} />
-      <ImageStage image={image} theme={theme} />
-      {state.images.length > 1 ? (
-        <View style={{ borderTopWidth: 1, borderTopColor: theme.colors.border }}>
-          <ScrollView horizontal contentContainerStyle={{ gap: 6, padding: 8 }}>
-            {state.images.slice(0, STRIP_LIMIT).map((entry) => (
-              <StripTile
-                key={entry.path}
-                image={entry}
-                selected={entry.path === image.path}
-                theme={theme}
-                onPress={() => setPickedPath(entry.path)}
-              />
-            ))}
-          </ScrollView>
-        </View>
-      ) : null}
+      <GalleryHeader
+        image={image}
+        index={index}
+        count={images.length}
+        theme={theme}
+        listOpen={listOpen}
+        onStep={step}
+        onToggleList={() => setListOpen((open) => !open)}
+        onCopyPath={copyPath}
+        onRemove={() => remove(image)}
+        onOpenMenu={setMenuAnchor}
+      />
+      {listOpen ? (
+        <GalleryList
+          images={images}
+          selectedPath={image.path}
+          theme={theme}
+          onSelect={(picked) => {
+            setPickedPath(picked.path);
+            setListOpen(false);
+          }}
+          onRemove={remove}
+        />
+      ) : (
+        <ImageStage image={image} theme={theme} />
+      )}
+      <ImageMenu
+        image={image}
+        anchor={menuAnchor}
+        theme={theme}
+        scope={{ hostId: host.id, workspaceId, agentId: null, baseDir }}
+        canOpenToSide={false}
+        onClose={() => setMenuAnchor(null)}
+        onRemoveFromGallery={() => remove(image)}
+        // The daemon renames the gallery entry; follow it so the panel stays on the same image.
+        onFileChange={(change) => {
+          if (change.type === "renamed") setPickedPath(change.image.path);
+        }}
+      />
     </View>
   );
 }

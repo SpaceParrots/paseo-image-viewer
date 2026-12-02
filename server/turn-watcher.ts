@@ -80,6 +80,8 @@ export interface TurnWatcher {
  *   modification time falls inside the turn, so images that were only read or listed stay out;
  * - images named in a "Show image in chat" directive;
  * - the image of the last "Open image in side panel" directive, in the side panel.
+ *
+ * Every image that reaches the chat also joins the workspace's gallery.
  */
 export function createTurnWatcher(
   shown: ShownImages,
@@ -122,7 +124,10 @@ export function createTurnWatcher(
       const images = uniqueByPath([...requested, ...created]).slice(0, MAX_IMAGES_PER_TURN);
       if (images.length > 0) {
         await appendImageRow(paseo, agent.id, `turn-${turnId}`, { images, caption: null, source: "detected" });
-        for (const image of images) shown.mark(agent.id, image);
+        for (const image of images) {
+          shown.mark(agent.id, image);
+          if (agent.workspaceId) store.add(agent.workspaceId, image);
+        }
       }
 
       const [forPanel] = await describeExisting(pathsFor("panel").slice(-1), agent.cwd);

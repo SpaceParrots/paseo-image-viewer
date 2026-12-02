@@ -4,7 +4,9 @@ Image viewer shows image files where you are working: in the chat, in a full-win
 
 When an agent creates or changes an image during a turn, the image appears in the chat when the turn ends. Press it to open the detail view, where you can zoom with the mouse wheel, the buttons or a double tap, and drag to pan. Escape closes the view, and the arrow keys step through the other images of the same chat row.
 
-Ask an agent to "open that image in Paseo" or "open it in the side panel" and it opens in the panel on the right. The chat stays usable beside it. The panel keeps a strip of the images it has shown. You can also open the panel yourself: press **Open in side panel** in the detail view, type `/image <path>` in the composer, or pick **Open image viewer** in the Command Center.
+Ask an agent to "open that image in Paseo" or "open it in the side panel" and it opens in the panel on the right. The chat stays usable beside it. The panel is a gallery of the workspace's images: step through them, pick one from the list, and remove the ones you no longer need. You can also open the panel yourself: press **Open to the side** in the detail view, type `/image <path>` in the composer, or pick **Open image viewer** in the Command Center.
+
+Right-click an image in the chat, or press the three-dot button in a viewer, for a menu with the file actions of Paseo's Files browser: copy path, reveal in the file manager, download, add to chat, rename, duplicate and delete. Images opened from the Files browser can open in this viewer too; Paseo asks once which viewer to use.
 
 ## How it works
 
@@ -20,8 +22,8 @@ No settings, accounts or external tools. Works on macOS, Windows and Linux hosts
 
 ## Data and limits
 
-The daemon half of the plugin reads image files from the daemon machine's disk and sends them to your Paseo app. It accepts PNG, JPEG, GIF, WebP, AVIF, BMP and SVG files up to 20 MB, and only when the file's content matches its extension. It writes no files and makes no network requests.
+The daemon half of the plugin reads image files from the daemon machine's disk and sends them to your Paseo app. It accepts PNG, JPEG, GIF, WebP, AVIF, BMP and SVG files up to 20 MB, and only when the file's content matches its extension. It renames, duplicates or deletes an image only when you choose that from the image menu, and it can start the daemon machine's file manager to reveal a file. It makes no network requests.
 
 One short paragraph is appended to each agent's system prompt to describe the two reply lines, and the two tool definitions are sent when tools are enabled. Both go to your agent provider as part of the session. Image contents are not sent to the provider by this plugin.
 
-Chat rows store the file's path, name, size, pixel dimensions and modification time in the agent's timeline. The side panel's history is kept in the daemon's memory and is empty after a daemon restart. Images at web addresses are not fetched; the file has to be on a local disk of the daemon machine.
+Chat rows store the file's path, name, size, pixel dimensions and modification time in the agent's timeline. The galleries are saved as lists of file paths in `plugin-data/paseo-image-viewer/galleries.json` inside the Paseo home. Images at web addresses are not fetched; the file has to be on a local disk of the daemon machine.

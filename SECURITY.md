@@ -18,7 +18,11 @@ Paseo plugins are not sandboxed. The daemon half of this plugin runs as a normal
 
 - It reads files from the daemon machine's local disks, and only files that have a supported image extension, are at most 20 MB, and whose first bytes match the format of the extension. Network shares and Windows device paths are refused before the file system is touched.
 - Any app connected to the daemon can ask for such an image by path. That is by design: those apps can already run agents on the machine.
-- It does not write, move or delete files, run other programs, or make network requests.
-- Paths come from three places: agents (tool calls and reply lines), the person using the app (`/image`), and chat rows the plugin wrote earlier.
+- It renames, duplicates and deletes files only when the app asks for it through the image menu, and only files that pass the same image check. A rename stays inside the file's folder, and neither rename nor duplicate overwrites an existing file.
+- It starts one other program: the file manager of the daemon machine (`explorer.exe`, `open` or `xdg-open`), to reveal an image on request.
+- It writes one file of its own: the list of gallery paths, at `plugin-data/paseo-image-viewer/galleries.json` inside the Paseo home.
+- It makes no network requests.
+- Paths come from four places: agents (tool calls and reply lines), the person using the app (`/image`, the Files browser), chat rows the plugin wrote earlier, and the saved galleries.
+- Agents can show images. They have no tool that renames, deletes or reveals a file.
 
-Things worth reporting include: a way to make the plugin return the contents of a file that is not an image, a way to make it block or crash the daemon, and anything that lets image content run code in the app.
+Things worth reporting include: a way to make the plugin return, change or delete a file that is not an image, a way to make a file action leave the file's folder or overwrite another file, a way to run a program other than the file manager, a way to make it block or crash the daemon, and anything that lets image content run code in the app.

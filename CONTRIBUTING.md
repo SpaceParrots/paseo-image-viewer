@@ -44,28 +44,35 @@ turn ends ── files changed in the turn ──┤
                     ├─ directives.ts     the reply lines and the agent instructions
                     ├─ agent-tools.ts    the two tools
                     ├─ chat-rows.ts      append a row to the chat
-                    └─ viewer-store.ts   per-workspace side panel state
+                    ├─ viewer-store.ts   the gallery of each workspace
+                    ├─ gallery-file.ts   save and load the galleries
+                    └─ file-actions.ts   rename, duplicate, delete, reveal
                                          │
         timeline row (image-row)         │  subscriptions: viewer.state, viewer.requests
-        RPC: image.read, viewer.show     │
+        RPC: image.read, viewer.show,    │
+        gallery.remove, file.*           │
                                          ▼
                     app half (client/)
                     ├─ image-row.tsx       the chat row
                     ├─ lightbox.tsx        the detail view
-                    ├─ viewer-panel.tsx    the side panel
+                    ├─ viewer-panel.tsx    the side panel (gallery header and list)
+                    ├─ file-panel.tsx      the viewer as a tab of the Files browser
+                    ├─ image-menu.tsx      the image menu and its dialogs
+                    ├─ menu.tsx, controls.tsx, dialogs.tsx   popup menu, tooltips, dialogs
                     ├─ image-stage.tsx     load one image and show it large
                     ├─ zoomable-image.tsx  zoom controls and gestures
                     ├─ use-zoom.ts         zoom and pan state
                     ├─ use-image.ts        fetch and cache image data
                     ├─ geometry.ts         layout math without React
-                    └─ web.ts              keyboard and wheel, desktop and browser only
+                    └─ web.ts              keyboard, wheel, right-click and download, desktop and browser only
 ```
 
-Three rules keep the plugin predictable:
+Four rules keep the plugin predictable:
 
 1. **No timeline transformers.** Paseo gives each chat item to the first transformer that claims it. A transformer here would break, or be broken by, plugins that restyle the chat. Image rows are appended from the daemon as plugin-owned items.
 2. **The daemon decides what is an image.** Every path goes through `describeImage`, which checks the extension, the size and the file's first bytes. The app never gets bytes that did not pass it.
-3. **Web-only APIs live in `client/web.ts`.** The project typechecks without the DOM library, because the same client code runs on iOS and Android. Guard with `Platform.OS === "web"`.
+3. **File actions start from `describeImage` too, and only people trigger them.** Rename, duplicate, delete and reveal are RPCs behind the image menu. Do not expose them as agent tools, and do not let one overwrite an existing file.
+4. **Web-only APIs live in `client/web.ts`.** The project typechecks without the DOM library, because the same client code runs on iOS and Android. Guard with `Platform.OS === "web"`.
 
 ## Code style
 
@@ -83,7 +90,7 @@ npm test
 
 Tests live in `tests/` and run under Vitest. They cover the daemon half and the layout math. Tests that touch the disk use a temporary directory and set file modification times explicitly; do not rely on the clock.
 
-The React components have no automated tests. If you change them, check the chat row (one image, several images, a missing file), the detail view and the side panel by hand, in a dark and a light theme, and say in the pull request what you checked.
+The React components have no automated tests. If you change them, check the chat row (one image, several images, a missing file), the detail view, the gallery panel, the image menu and its dialogs by hand, in a dark and a light theme, and say in the pull request what you checked.
 
 ## Pull requests
 

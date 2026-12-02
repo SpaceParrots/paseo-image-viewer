@@ -1,5 +1,5 @@
 import { useRpc } from "@getpaseo/plugin/client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ImageRef } from "../shared/images";
 import { readImageRpc } from "../shared/rpc";
 
@@ -59,6 +59,14 @@ function loadImageUri(read: ReadImage, image: ImageSource): Promise<string> {
     () => evict(key),
   );
   return loading;
+}
+
+/** Returns a function that loads an image as a data URI on demand, through the shared cache. */
+export function useImageLoader(): (image: ImageSource) => Promise<string> {
+  const read = useRpc(readImageRpc);
+  const readRef = useRef(read);
+  readRef.current = read;
+  return useCallback((image: ImageSource) => loadImageUri(readRef.current, image), []);
 }
 
 export type ImageUriState =

@@ -1,7 +1,8 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
+import { ImageFilePanel } from "./client/file-panel";
 import { ImageRowItem } from "./client/image-row";
 import { ViewerPanel } from "./client/viewer-panel";
-import { IMAGE_ROW_KIND, IMAGE_ROW_VERSION, imageRowSchema } from "./shared/images";
+import { IMAGE_EXTENSIONS, IMAGE_ROW_KIND, IMAGE_ROW_VERSION, imageRowSchema } from "./shared/images";
 import { panelRequestSubscription, showInPanelRpc } from "./shared/rpc";
 
 const PANEL_ID = "viewer";
@@ -23,6 +24,15 @@ export default function contribute(client: PluginClientContext) {
       icon: "Image",
       locations: ["explorer", "workspace"],
       Component: ViewerPanel,
+    }),
+
+    // Makes the viewer an "Open with" choice for images opened from Paseo's Files browser.
+    client.addFilePanel({
+      id: "file",
+      title: "Image viewer",
+      icon: "Image",
+      files: { extensions: [...IMAGE_EXTENSIONS] },
+      Component: ImageFilePanel,
     }),
 
     client.addCommandCenterItem({
@@ -52,7 +62,7 @@ export default function contribute(client: PluginClientContext) {
     }),
 
     // The daemon asks for the panel when an agent calls `open_image_panel`, when `/image` runs,
-    // and when "Open in side panel" is pressed in the detail view.
+    // and when "Open to the side" is chosen from an image's menu.
     client.subscribe(panelRequestSubscription, {}, ({ workspaceId, agentId }) => {
       client.openPanel(PANEL_ID, { workspaceId, agentId: agentId ?? undefined, location: "explorer" });
     }),

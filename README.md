@@ -9,7 +9,9 @@ A [Paseo](https://paseo.sh) plugin that puts images where you are working: in th
 
 - **Images in the chat.** When an agent creates or changes an image during a turn, it appears in the chat when the turn ends. You do not have to ask.
 - **A detail view.** Press an image in the chat to see it over the whole window. Zoom with the mouse wheel, the buttons or a double tap, and drag to pan.
-- **A side panel.** Say "open that image in Paseo" and the agent opens it in the panel on the right. The chat stays usable, so you can look at the image and write the next prompt at the same time. The panel keeps a strip of the most recent images it has shown, so you can flip back.
+- **A side panel that is a gallery.** Say "open that image in Paseo" and the agent opens it in the panel on the right. The chat stays usable, so you can look at the image and write the next prompt at the same time. The panel collects every image of the workspace: step through them, jump to one from the list, and remove the ones you no longer need.
+- **A menu on every image.** Right-click an image in the chat, or press the three-dot button in a viewer, for the file actions you know from Paseo's Files browser: copy path, reveal in the file manager, download, add to chat, rename, duplicate, delete.
+- **An "Open with" choice in the Files browser.** Images you open from Paseo's Files browser can open in this viewer.
 - **No fight with other chat plugins.** The plugin adds its own rows to the chat and leaves every other row alone. It works alongside beautiful-chat and similar plugins that restyle the timeline. [Why this matters](#works-with-other-chat-plugins).
 
 ## Install
@@ -48,10 +50,42 @@ An image counts as "from this turn" when the agent mentioned its path and the fi
 | Action | Result |
 | --- | --- |
 | Press an image in the chat | Opens the detail view. |
-| **Open in side panel** in the detail view | Moves the image to the side panel and closes the detail view. |
+| Right-click an image in the chat (long press on touch screens) | Opens the image menu. |
+| **Open to the side** in the detail view or the menu | Moves the image to the side panel and closes the detail view. |
+| Open an image in Paseo's Files browser | Paseo asks once which viewer to use. Pick **Image viewer** to open it in this plugin's file tab. |
 | `/image path/to/file.png` in the composer | Opens that file in the side panel. Relative paths resolve against the agent's working directory. |
 | `/image` | Opens the side panel as it is. |
 | Command Center → **Open image viewer** | Opens the side panel. |
+
+### The gallery
+
+The side panel lists the images of the workspace, oldest first, one entry per file path. An image that is written again keeps its place and shows the new version. Images get into the gallery when they appear in the chat, when they are opened in the side panel, and when you press **Add to gallery** in the file tab.
+
+| Control | Effect |
+| --- | --- |
+| **‹** **›** | Previous or next image. The card between them shows the position, for example "3 of 12". |
+| The card with the file name | Opens the list of all images. Press one to jump to it, or **×** to remove it. Hover the card to see the full path. |
+| **Copy path** | Copies the full path of the image on display. |
+| **Remove from gallery** | Takes the image out of the gallery. The file stays on disk. |
+| **⋯** | Opens the image menu. |
+
+The gallery holds up to 200 images per workspace and survives daemon restarts. Files that no longer exist, or cannot be read, are dropped when the daemon starts.
+
+### The image menu
+
+| Entry | Effect |
+| --- | --- |
+| Open to the side | Opens the image in the side panel. |
+| Copy path / Copy relative path | The relative path starts at the workspace folder, or at the agent's working directory for images in a chat. It is offered only for images inside that folder. |
+| Reveal in Explorer / Reveal in Finder / Open containing folder | Shows the file in the file manager **of the machine the daemon runs on**. |
+| Download | Saves a copy through the app. Desktop app and browser only. |
+| Add to chat | Inserts the path into the composer. |
+| Rename | Renames the file inside its folder. The extension stays. |
+| Duplicate | Creates "name copy.png" next to the file. |
+| Remove from gallery | Side panel only. The file stays on disk. |
+| Delete | Deletes the file from disk after a confirmation. This cannot be undone. |
+
+Rename, duplicate and delete never overwrite another file.
 
 ### Keys and gestures
 
@@ -94,7 +128,9 @@ This plugin registers no transformer. Its image rows are appended by the daemon 
 
 - Formats: PNG, JPEG, GIF, WebP, AVIF, BMP and SVG. Animated GIF and WebP play where the platform's image component plays them.
 - Size: up to 20 MB per image. Larger files are refused with a message that says so.
-- The side panel's history lives in the daemon's memory. Restarting the daemon empties the panel. The rows in the chat stay.
+- Chat rows are a record of what was shown. After you rename or delete a file, older rows still point at the old path and show a message instead of the image.
+- Paseo's built-in image viewer cannot be opened from a plugin in Paseo 0.18.2. The plugin joins the Files browser as an "Open with" choice instead.
+- Tooltips and right-click need a pointer. On touch screens, long-press an image in the chat for its menu.
 - Images are sent to the app at full size, also for thumbnails. Chats with many very large images use more memory than a thumbnailing viewer would.
 - If the same workspace is open in several app windows or devices, a request to open the side panel opens it in all of them.
 - The file has to be on a local disk of the machine that runs the daemon. Images at `http(s)` URLs are not fetched, and network shares (`\\host\share\…`) are refused.
@@ -102,10 +138,11 @@ This plugin registers no transformer. Its image rows are appended by the daemon 
 
 ## Privacy and security
 
-- **What it reads.** The daemon half reads image files from the daemon machine's disk when the app asks for them. It accepts a path only if the extension is one of the supported image formats *and* the file's first bytes match that format, so the image RPC cannot be used to read a text file that was renamed to `.png`. It never writes, moves or deletes files. Within those checks it reads any image the daemon's user can read: every app connected to your daemon is trusted to ask for images by path, the same way it is trusted to run agents.
+- **What it reads.** The daemon half reads image files from the daemon machine's disk when the app asks for them. It accepts a path only if the extension is one of the supported image formats *and* the file's first bytes match that format, so the image RPC cannot be used to read a text file that was renamed to `.png`. Within those checks it reads any image the daemon's user can read: every app connected to your daemon is trusted to ask for images by path, the same way it is trusted to run agents.
+- **What it changes on disk.** Only what you ask for through the image menu: rename, duplicate and delete. Each of them passes the same image check first, stays inside the file's folder and never overwrites another file. **Reveal** starts the file manager of the daemon machine. Nothing in the plugin does any of this on its own, and agents have no tool for it.
 - **Where image data goes.** From the daemon to your Paseo app, over the connection Paseo already uses. Nowhere else. The plugin makes no network requests and has no telemetry.
 - **What it sends to your agent provider.** One short paragraph is appended to each agent's system prompt (the note about directive lines, under 200 tokens), and the two tool definitions when tools are enabled. Tool results are one line of text such as "Showing chart.png in the chat." Image contents are not sent to the provider by this plugin.
-- **What it stores.** Chat rows are stored by Paseo in the agent's timeline and contain the file's path, name, size, pixel dimensions and modification time. Nothing else is persisted.
+- **What it stores.** Chat rows are stored by Paseo in the agent's timeline and contain the file's path, name, size, pixel dimensions and modification time. The galleries are saved as a list of file paths per workspace in `plugin-data/paseo-image-viewer/galleries.json` inside the Paseo home (`~/.paseo` unless `PASEO_HOME` says otherwise). Nothing else is persisted.
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
@@ -125,8 +162,8 @@ The layout follows Paseo's plugin conventions:
 
 | Path | Runs in | Contents |
 | --- | --- | --- |
-| `index.server.ts`, `server/` | Daemon (Node) | File validation and reading, agent tools, the end-of-turn watcher, side panel state |
-| `index.client.tsx`, `client/` | Paseo app (React Native) | Chat row, detail view, side panel, zoom and pan |
+| `index.server.ts`, `server/` | Daemon (Node) | File validation and reading, file actions, agent tools, the end-of-turn watcher, the galleries |
+| `index.client.tsx`, `client/` | Paseo app (React Native) | Chat row, detail view, gallery panel, file tab, image menu, zoom and pan |
 | `shared/` | Both | Zod contracts for RPCs, subscriptions and the chat row |
 | `tests/` | Vitest | Unit tests for everything that does not need a running app |
 

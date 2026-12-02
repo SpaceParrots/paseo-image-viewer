@@ -2,6 +2,26 @@
 
 Notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-02
+
+### Added
+
+- The side panel is a gallery of the workspace's images, one entry per file path: previous and next buttons, a position counter, a list to jump between images, and a button to remove an image from the gallery.
+- Galleries survive daemon restarts. They are saved in `plugin-data/paseo-image-viewer/galleries.json` inside the Paseo home.
+- Image menu with the file actions of Paseo's Files browser: open to the side, copy path, copy relative path, reveal in the file manager, download, add to chat, rename, duplicate and delete. Open it with a right-click or long press on an image in the chat, or with the three-dot button in the detail view, the side panel and the file tab.
+- File tab: images opened from Paseo's Files browser can open in this viewer ("Open with").
+- Tooltips on the icon buttons, and the full path as a tooltip on the file name.
+
+### Changed
+
+- Images shown in the chat are added to the gallery without changing what the side panel shows.
+- The gallery lists images oldest first and holds up to 200 per workspace. The strip of recent images is gone.
+- "Open in side panel" is now called "Open to the side", as in Paseo's Files browser.
+
+### Security
+
+- The plugin can now rename, duplicate and delete image files and start the file manager of the daemon machine, each only on request from the app. See [SECURITY.md](SECURITY.md).
+
 ## [0.1.0] - 2026-12-02
 
 First release.
@@ -15,4 +35,5 @@ First release.
 - Reply lines `Show image in chat: <path>` and `Open image in side panel: <path>` for hosts without agent tools.
 - `/image [path]` slash command and an "Open image viewer" Command Center item.
 
+[0.2.0]: https://github.com/kevmtt/paseo-image-viewer/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/kevmtt/paseo-image-viewer/releases/tag/v0.1.0

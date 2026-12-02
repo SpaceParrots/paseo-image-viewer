@@ -1,26 +1,29 @@
-import { type PluginHostProps, type PluginTimelineItemProps, useAgent, useRpc } from "@getpaseo/plugin/client";
-import { Icon, useToast } from "@getpaseo/plugin/client/ui";
-import { useCallback, useState } from "react";
+import { type PluginTimelineItemProps, useAgent } from "@getpaseo/plugin/client";
+import { Icon } from "@getpaseo/plugin/client/ui";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Image, Pressable, Text, View } from "react-native";
 import type { ImageRef, ImageRow } from "../shared/images";
-import { showInPanelRpc } from "../shared/rpc";
+import type { Theme } from "./controls";
+import { type Point, thumbnailSize } from "./geometry";
+import { ImageMenu, type ImageMenuScope } from "./image-menu";
 import { imageFacts } from "./image-stage";
 import { Lightbox } from "./lightbox";
 import { type ImageUriState, useImageUri } from "./use-image";
-import { thumbnailSize } from "./geometry";
-
-type Theme = PluginHostProps["theme"];
+import { onContextMenu } from "./web";
 
 function Thumbnail({
   image,
   alone,
   theme,
   onPress,
+  onMenu,
 }: {
   image: ImageRef;
   alone: boolean;
   theme: Theme;
   onPress: () => void;
+  /** Right-click, or a long press on touch screens. */
+  onMenu: (anchor: Point) => void;
 }) {
   const loaded = useImageUri(image);
   const [undisplayable, setUndisplayable] = useState(false);
@@ -28,11 +31,19 @@ function Thumbnail({
     ? { status: "error", message: "This app cannot display this image format." }
     : loaded;
   const size = thumbnailSize(image, alone);
+
+  const ref = useRef<View>(null);
+  const menuRef = useRef(onMenu);
+  menuRef.current = onMenu;
+  useEffect(() => onContextMenu(ref.current, (point) => menuRef.current(point)), []);
+
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="imagebutton"
       accessibilityLabel={`Open ${image.name}`}
       onPress={onPress}
+      onLongPress={(event) => onMenu({ x: event.nativeEvent.pageX, y: event.nativeEvent.pageY })}
       style={{
         ...size,
         maxWidth: "100%",
@@ -66,30 +77,14 @@ function Thumbnail({
   );
 }
 
-/** Sends an image to the side panel of the agent's workspace. Undefined until the agent is known. */
-function useOpenInPanel(agentId: string, onOpened: () => void) {
-  const workspaceId = useAgent(agentId, (agent) => agent.workspaceId);
-  const showInPanel = useRpc(showInPanelRpc);
-  const toast = useToast();
-
-  const open = useCallback(
-    (image: ImageRef) => {
-      if (!workspaceId) return;
-      showInPanel({ workspaceId, agentId, path: image.path, cwd: null }).then(onOpened, (error: unknown) =>
-        toast.error(error instanceof Error ? error.message : String(error)),
-      );
-    },
-    [workspaceId, agentId, showInPanel, toast, onOpened],
-  );
-  return workspaceId ? open : undefined;
-}
-
-/** The chat row: thumbnails that open the detail view when pressed. */
-export function ImageRowItem({ agentId, item, theme, layout }: PluginTimelineItemProps<ImageRow>) {
+/** The chat row: thumbnails that open the detail view when pressed and a menu when right-clicked. */
+export function ImageRowItem({ agentId, item, theme, host }: PluginTimelineItemProps<ImageRow>) {
   const { images, caption } = item.data;
   const [openIndex, setOpenIndex] = useState<number | null>(null);
-  const closeLightbox = useCallback(() => setOpenIndex(null), []);
-  const openInPanel = useOpenInPanel(agentId, closeLightbox);
+  const [menu, setMenu] = useState<{ image: ImageRef; anchor: Point } | null>(null);
+  const workspaceId = useAgent(agentId, (agent) => agent.workspaceId) ?? null;
+  const baseDir = useAgent(agentId, (agent) => agent.cwd) ?? null;
+  const scope: ImageMenuScope = { hostId: host.id, workspaceId, agentId, baseDir };
   const alone = images.length === 1;
 
   return (
@@ -102,19 +97,20 @@ export function ImageRowItem({ agentId, item, theme, layout }: PluginTimelineIte
             alone={alone}
             theme={theme}
             onPress={() => setOpenIndex(index)}
+            onMenu={(anchor) => setMenu({ image, anchor })}
           />
         ))}
       </View>
       <Text style={{ fontSize: 12, lineHeight: 17, color: theme.colors.foregroundMuted }}>
         {caption ?? (alone ? `${images[0].name} · ${imageFacts(images[0])}` : `${images.length} images`)}
       </Text>
-      <Lightbox
-        images={images}
-        index={openIndex}
+      <Lightbox images={images} index={openIndex} theme={theme} scope={scope} onIndexChange={setOpenIndex} />
+      <ImageMenu
+        image={menu?.image ?? images[0]}
+        anchor={menu?.anchor ?? null}
         theme={theme}
-        compact={layout.compact}
-        onIndexChange={setOpenIndex}
-        onOpenInPanel={openInPanel}
+        scope={scope}
+        onClose={() => setMenu(null)}
       />
     </View>
   );

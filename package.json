@@ -1,6 +1,6 @@
 {
   "name": "paseo-image-viewer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Paseo plugin: see images in the chat, enlarge them, and keep one open in a side panel while you keep prompting",
   "keywords": [

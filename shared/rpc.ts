@@ -14,8 +14,8 @@ export const readImageRpc = defineRpc({
 });
 
 /**
- * Makes an image the current one in a workspace's side panel and asks every connected app to
- * open that panel. A relative `path` resolves against `cwd`.
+ * Adds an image to a workspace's gallery, makes it the current one and asks every connected app
+ * to open the side panel. A relative `path` resolves against `cwd`.
  */
 export const showInPanelRpc = defineRpc({
   name: "viewer.show",
@@ -28,13 +28,13 @@ export const showInPanelRpc = defineRpc({
   output: z.object({ image: imageRefSchema }),
 });
 
-/** What the side panel of one workspace shows. */
+/** The image gallery of one workspace. */
 export const viewerStateSchema = z.object({
-  /** Path of the image on display; null until the first image arrives. */
+  /** Path of the image the side panel opens on; null while the gallery is empty. */
   currentPath: z.string().nullable(),
-  /** Images shown in this workspace since the daemon started, newest first. */
+  /** One entry per file path, oldest first. */
   images: z.array(imageRefSchema),
-  /** Counts the images shown so far. It changes even when the same image is shown again. */
+  /** Counts explicit requests to show an image. It changes even when the same image is shown again. */
   revision: z.number().int().nonnegative(),
 });
 export type ViewerState = z.infer<typeof viewerStateSchema>;
@@ -57,4 +57,40 @@ export const panelRequestSubscription = defineSubscription({
   name: "viewer.requests",
   input: z.object({}),
   event: panelRequestSchema,
+});
+
+/** Takes an image out of a workspace's gallery. The file stays on disk. */
+export const removeFromGalleryRpc = defineRpc({
+  name: "gallery.remove",
+  input: z.object({ workspaceId: z.string().min(1), path: z.string().min(1) }),
+  output: z.object({}),
+});
+
+const imagePathInput = z.object({ path: z.string().min(1) });
+
+/** Shows an image in the file manager of the daemon machine. */
+export const revealFileRpc = defineRpc({ name: "file.reveal", input: imagePathInput, output: z.object({}) });
+
+/** Renames an image inside its folder. The extension cannot change. */
+export const renameFileRpc = defineRpc({
+  name: "file.rename",
+  input: z.object({ path: z.string().min(1), name: z.string().min(1).max(255) }),
+  output: z.object({ image: imageRefSchema }),
+});
+
+/** Copies an image next to itself and returns the copy. */
+export const duplicateFileRpc = defineRpc({
+  name: "file.duplicate",
+  input: imagePathInput,
+  output: z.object({ image: imageRefSchema }),
+});
+
+/** Deletes an image from disk for good. */
+export const deleteFileRpc = defineRpc({ name: "file.delete", input: imagePathInput, output: z.object({}) });
+
+/** What the app needs to know about the daemon machine to label its actions. */
+export const hostInfoRpc = defineRpc({
+  name: "host.info",
+  input: z.object({}),
+  output: z.object({ platform: z.string() }),
 });

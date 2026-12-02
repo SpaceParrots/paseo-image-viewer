@@ -44,6 +44,7 @@ export function createAgentTools(store: ViewerStore, shown: ShownImages): AgentT
           source: "tool",
         });
         shown.mark(agent.id, image);
+        if (agent.workspaceId) store.add(agent.workspaceId, image);
         return { text: `Showing ${image.name} in the chat.`, structuredContent: { path: image.path } };
       }),
   });

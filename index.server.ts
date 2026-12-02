@@ -2,12 +2,20 @@ import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { createAgentTools } from "./server/agent-tools";
 import { createShownImages } from "./server/chat-rows";
 import { AGENT_INSTRUCTIONS } from "./server/directives";
-import { describeImage, loadImage } from "./server/image-files";
+import { deleteImage, duplicateImage, renameImage, revealImage } from "./server/file-actions";
+import { createGalleryWriter, galleryFilePath, readGalleries } from "./server/gallery-file";
+import { describeImage, loadImage, resolveImagePath } from "./server/image-files";
 import { createTurnWatcher } from "./server/turn-watcher";
-import { createViewerStore } from "./server/viewer-store";
+import { type ViewerStore, createViewerStore } from "./server/viewer-store";
 import {
+  deleteFileRpc,
+  duplicateFileRpc,
+  hostInfoRpc,
   panelRequestSubscription,
   readImageRpc,
+  removeFromGalleryRpc,
+  renameFileRpc,
+  revealFileRpc,
   showInPanelRpc,
   viewerStateSubscription,
 } from "./shared/rpc";
@@ -25,8 +33,31 @@ function untilAborted(signal: AbortSignal, unsubscribe: () => void): void {
   else signal.addEventListener("abort", unsubscribe, { once: true });
 }
 
+/** Fills the galleries from the last run. Files that are gone or no longer images are left out. */
+async function restoreGalleries(store: ViewerStore, file: string): Promise<void> {
+  const saved = await readGalleries(file);
+  for (const [workspaceId, paths] of Object.entries(saved)) {
+    const described = await Promise.allSettled(paths.map((path) => describeImage(path, null)));
+    store.restore(
+      workspaceId,
+      described.flatMap((result) => (result.status === "fulfilled" ? [result.value] : [])),
+    );
+  }
+}
+
 export default function contribute(server: PluginServerContext) {
   const store = createViewerStore();
+  const galleryFile = galleryFilePath();
+  const writer = createGalleryWriter(galleryFile, store.snapshot);
+  const restored = restoreGalleries(store, galleryFile)
+    .catch((error: unknown) => console.error("[image-viewer] could not restore the galleries:", error))
+    // Saving starts after the restore, so an early change cannot overwrite the saved file.
+    .then(() => {
+      // Covers what changed during the restore, and drops the files that are gone.
+      writer.schedule();
+      return store.onChange(writer.schedule);
+    });
+
   const shown = createShownImages();
   const watcher = createTurnWatcher(shown, store);
   const tools = createAgentTools(store, shown);
@@ -38,6 +69,32 @@ export default function contribute(server: PluginServerContext) {
     store.show(workspaceId, image);
     store.requestPanel({ workspaceId, agentId });
     return { image };
+  });
+
+  server.handle(removeFromGalleryRpc, ({ workspaceId, path }) => {
+    store.remove(workspaceId, path);
+    return {};
+  });
+
+  server.handle(hostInfoRpc, () => ({ platform: process.platform }));
+
+  server.handle(revealFileRpc, async ({ path }) => {
+    await revealImage(path);
+    return {};
+  });
+
+  server.handle(renameFileRpc, async ({ path, name }) => {
+    const image = await renameImage(path, name);
+    store.renameFile(resolveImagePath(path, null), image);
+    return { image };
+  });
+
+  server.handle(duplicateFileRpc, async ({ path }) => ({ image: await duplicateImage(path) }));
+
+  server.handle(deleteFileRpc, async ({ path }) => {
+    const image = await deleteImage(path);
+    store.removeFile(image.path);
+    return {};
   });
 
   // Subscriptions stay open until the subscriber leaves; the handlers only wire up listeners.
@@ -81,5 +138,10 @@ export default function contribute(server: PluginServerContext) {
 
   return () => {
     for (const remove of removeHooks) remove();
+    // Paseo waits for this, so the last changes are on disk before the plugin stops.
+    return restored.then((stopSaving) => {
+      stopSaving();
+      return writer.flush();
+    });
   };
 }

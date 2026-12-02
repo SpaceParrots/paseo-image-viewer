@@ -48,3 +48,15 @@ export function thumbnailSize(image: Pick<ImageRef, "width" | "height">, alone: 
   const width = Math.min(SINGLE_MAX.width, SINGLE_MAX.height * aspect, image.width ?? Infinity);
   return { width: Math.round(width), height: Math.round(width / aspect) };
 }
+
+export type Point = Offset;
+
+/** Space kept between a popup and the edge of the window. */
+const WINDOW_MARGIN = 8;
+
+/** Where a popup of `size` goes so that it opens at `anchor` but stays inside the window. */
+export function placeInWindow(anchor: Point, size: Size, window: Size): Point {
+  const fit = (start: number, length: number, available: number) =>
+    Math.max(WINDOW_MARGIN, Math.min(start, available - length - WINDOW_MARGIN));
+  return { x: fit(anchor.x, size.width, window.width), y: fit(anchor.y, size.height, window.height) };
+}
