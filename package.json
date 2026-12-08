@@ -13,13 +13,13 @@
   ],
   "license": "MIT",
   "author": "Kevin Mattutat",
-  "homepage": "https://github.com/kevmtt/paseo-image-viewer#readme",
+  "homepage": "https://github.com/SpaceParrots/paseo-image-viewer#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kevmtt/paseo-image-viewer.git"
+    "url": "git+https://github.com/SpaceParrots/paseo-image-viewer.git"
   },
   "bugs": {
-    "url": "https://github.com/kevmtt/paseo-image-viewer/issues"
+    "url": "https://github.com/SpaceParrots/paseo-image-viewer/issues"
   },
   "files": [
     "paseo-plugin.json",

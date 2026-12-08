@@ -4,7 +4,7 @@
 
 Please report security problems privately, not in a public issue.
 
-Use GitHub's private reporting: open the repository's **Security** tab and choose **Report a vulnerability**, or go directly to <https://github.com/kevmtt/paseo-image-viewer/security/advisories/new>.
+Use GitHub's private reporting: open the repository's **Security** tab and choose **Report a vulnerability**, or go directly to <https://github.com/SpaceParrots/paseo-image-viewer/security/advisories/new>.
 
 Include what you found, how to reproduce it, and which version of the plugin and of Paseo you used. You can expect a first answer within a week. Once a fix is released, the advisory is published and you are credited, unless you prefer not to be.
 

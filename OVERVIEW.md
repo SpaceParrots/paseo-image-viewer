@@ -2,11 +2,17 @@ Image viewer shows image files where you are working: in the chat, in a full-win
 
 ## What it does
 
+![Six images an agent created in one turn, shown as a gallery under its reply](https://raw.githubusercontent.com/SpaceParrots/paseo-image-viewer/main/docs/screenshots/01-inline-gallery.png)
+
 When an agent creates or changes an image during a turn, the image appears in the chat when the turn ends. Press it to open the detail view, where you can zoom with the mouse wheel, the buttons or a double tap, and drag to pan. Escape closes the view, and the arrow keys step through the other images of the same chat row.
 
 Ask an agent to "open that image in Paseo" or "open it in the side panel" and it opens in the panel on the right. The chat stays usable beside it. The panel is a gallery of the images of the chat session you are working in: step through them, pick one from the list, and remove the ones you no longer need. You can also open the panel yourself: press **Open to the side** in the detail view, type `/image <path>` in the composer, or pick **Open image viewer** in the Command Center.
 
+![The side panel with the list of all images in the gallery open](https://raw.githubusercontent.com/SpaceParrots/paseo-image-viewer/main/docs/screenshots/02-side-panel-gallery.png)
+
 Right-click an image in the chat, or press the three-dot button in a viewer, for a menu with the file actions of Paseo's Files browser: copy path, reveal in the file manager, download, add to chat, rename, duplicate and delete. Images opened from the Files browser can open in this viewer too; Paseo asks once which viewer to use.
+
+![The image menu opened from the three-dot button in the side panel](https://raw.githubusercontent.com/SpaceParrots/paseo-image-viewer/main/docs/screenshots/03-image-menu.png)
 
 ## How it works
 
@@ -27,3 +33,5 @@ The daemon half of the plugin reads image files from the daemon machine's disk a
 One short paragraph is appended to each agent's system prompt to describe the two reply lines, and the two tool definitions are sent when tools are enabled. Both go to your agent provider as part of the session. Image contents are not sent to the provider by this plugin.
 
 Chat rows store the file's path, name, size, pixel dimensions and modification time in the agent's timeline. The galleries are saved as lists of file paths in `plugin-data/paseo-image-viewer/galleries.json` inside the Paseo home. Images at web addresses are not fetched; the file has to be on a local disk of the daemon machine.
+
+Built and maintained by [SpaceParrots](https://spaceparrots.de).

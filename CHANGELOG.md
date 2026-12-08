@@ -44,6 +44,6 @@ First release.
 - Reply lines `Show image in chat: <path>` and `Open image in side panel: <path>` for hosts without agent tools.
 - `/image [path]` slash command and an "Open image viewer" Command Center item.
 
-[0.3.0]: https://github.com/kevmtt/paseo-image-viewer/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/kevmtt/paseo-image-viewer/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/kevmtt/paseo-image-viewer/releases/tag/v0.1.0
+[0.3.0]: https://github.com/SpaceParrots/paseo-image-viewer/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/SpaceParrots/paseo-image-viewer/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/SpaceParrots/paseo-image-viewer/releases/tag/v0.1.0
