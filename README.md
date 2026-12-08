@@ -2,8 +2,12 @@
 
 A [Paseo](https://paseo.sh) plugin that puts images where you are working: in the chat, in a full-window detail view, and in a side panel that stays open next to the chat while you keep writing prompts.
 
-[![CI](https://github.com/kevmtt/paseo-image-viewer/actions/workflows/ci.yml/badge.svg)](https://github.com/kevmtt/paseo-image-viewer/actions/workflows/ci.yml)
+[![CI](https://github.com/SpaceParrots/paseo-image-viewer/actions/workflows/ci.yml/badge.svg)](https://github.com/SpaceParrots/paseo-image-viewer/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Built and maintained by [SpaceParrots](https://spaceparrots.de).
+
+![Six images an agent created in one turn, shown as a gallery under its reply](docs/screenshots/01-inline-gallery.png)
 
 ## What you get
 
@@ -17,7 +21,7 @@ A [Paseo](https://paseo.sh) plugin that puts images where you are working: in th
 ## Install
 
 ```bash
-paseo plugin add git:kevmtt/paseo-image-viewer
+paseo plugin add git:SpaceParrots/paseo-image-viewer
 ```
 
 Requires Paseo 0.18.2 or newer. The plugin has no runtime dependencies and no build step.
@@ -57,6 +61,10 @@ An image counts as "from this turn" when the agent mentioned its path and the fi
 | `/image` | Opens the side panel as it is. |
 | Command Center → **Open image viewer** | Opens the side panel. |
 
+The viewer is also an entry in the **+** menu of the workspace tabs:
+
+![The + menu of the workspace tabs with the Image viewer entry](docs/screenshots/04-new-tab-menu.png)
+
 ### The gallery
 
 Every chat session has its own gallery: the images that appeared in that chat or were opened from it, oldest first, one entry per file path. An image that is written again keeps its place and shows the new version.
@@ -71,9 +79,13 @@ The side panel shows one gallery at a time. It turns to a session when you send 
 | **Remove from gallery** | Takes the image out of the gallery. The file stays on disk. |
 | **⋯** | Opens the image menu. |
 
+![The side panel with the list of all images in the gallery open](docs/screenshots/02-side-panel-gallery.png)
+
 A gallery holds up to 50 images; beyond that the oldest leave it. Galleries survive daemon restarts, and files that no longer exist, or cannot be read, are dropped when the daemon starts. Archiving a chat removes its gallery. The files stay on disk in every case.
 
 ### The image menu
+
+![The image menu opened from the three-dot button in the side panel](docs/screenshots/03-image-menu.png)
 
 | Entry | Effect |
 | --- | --- |
@@ -152,7 +164,7 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 ## Development
 
 ```bash
-git clone https://github.com/kevmtt/paseo-image-viewer.git
+git clone https://github.com/SpaceParrots/paseo-image-viewer.git
 cd paseo-image-viewer
 npm install
 npm run check          # typecheck + tests

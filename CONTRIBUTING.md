@@ -13,7 +13,7 @@ Bug reports, ideas and pull requests are welcome. This is a small project mainta
 You need Node 22 or newer and a local Paseo (0.18.2 or newer).
 
 ```bash
-git clone https://github.com/kevmtt/paseo-image-viewer.git
+git clone https://github.com/SpaceParrots/paseo-image-viewer.git
 cd paseo-image-viewer
 npm install
 npm run check
