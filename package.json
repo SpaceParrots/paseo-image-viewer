@@ -22,6 +22,7 @@
   },
   "files": [
     "paseo-plugin.json",
+    "assets/icon.png",
     "OVERVIEW.md",
     "OVERVIEW.*.md",
     "index.client.ts",
