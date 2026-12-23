@@ -2,6 +2,14 @@
 
 Notable changes to this project. Entries after 0.3.0 are generated from the commit messages by [release-please](https://github.com/googleapis/release-please). Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.0](https://github.com/SpaceParrots/paseo-image-viewer/compare/v0.3.0...v0.4.0) (2026-12-23)
+
+
+### Features
+
+* add an icon for the plugin library ([77de89f](https://github.com/SpaceParrots/paseo-image-viewer/commit/77de89f3972fb04cf278a11a0e7a519c250fa2a3))
+* plugin icon and automated npm releases ([38fae1d](https://github.com/SpaceParrots/paseo-image-viewer/commit/38fae1db41d4bfdeebc4ffb7cf19aaf90b2cd807))
+
 ## [0.3.0] - 2026-12-02
 
 ### Changed
