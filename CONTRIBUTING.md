@@ -99,6 +99,18 @@ The React components have no automated tests. If you change them, check the chat
 - One topic per pull request.
 - `npm run check` passes.
 - [Conventional Commits](https://www.conventionalcommits.org/) for commit messages: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`.
-- Update `README.md`, `OVERVIEW.md` and `CHANGELOG.md` when behaviour changes. `OVERVIEW.md` is the page Paseo's plugin registry shows; it must not contain install commands.
+- Do not edit `CHANGELOG.md` or the version by hand; see [Releases](#releases).
+- Update `README.md` and `OVERVIEW.md` when behaviour changes. `OVERVIEW.md` is the page Paseo's plugin registry shows; it must not contain install commands.
+
+## Releases
+
+Releases are made by the [release-please](https://github.com/googleapis/release-please) CLI in `.github/workflows/release.yml`.
+
+1. Every push to `main` updates one open release pull request with the next version and the changelog, both derived from the commit messages. `fix:` raises the patch version, `feat:` the minor version. Before 1.0.0 a breaking change (`feat!:` or a `BREAKING CHANGE:` footer) also raises only the minor version.
+2. Merging that pull request tags the release, creates the GitHub release and publishes the package to npm.
+
+If publishing fails, fix the cause and run the workflow again. It publishes the current release when npm does not have it yet.
+
+The icon Paseo's plugin library shows is `assets/icon.png` (512 × 512), exported from `assets/icon.svg`. The library accepts only PNG, so export it again after a change.
 
 By contributing you agree that your contribution is licensed under the [MIT License](LICENSE).
