@@ -1,6 +1,6 @@
 # Changelog
 
-Notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+Notable changes to this project. Entries after 0.3.0 are generated from the commit messages by [release-please](https://github.com/googleapis/release-please). Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [0.3.0] - 2026-12-02
 

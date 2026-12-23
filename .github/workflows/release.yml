@@ -1,0 +1,77 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release PR and GitHub release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      publish: ${{ steps.pending.outputs.publish }}
+      tag: ${{ steps.pending.outputs.tag }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # Tags the release when a release PR was just merged. Has to run before
+      # release-pr, which will not open the next PR while one is untagged.
+      - run: npx --no-install release-please github-release --repo-url="$GITHUB_REPOSITORY" --target-branch=main --token="$GH_TOKEN"
+      # Compares against npm instead of asking "was a release created just now",
+      # so a failed publish is picked up again by the next run.
+      - name: Look for a release that is not on npm
+        id: pending
+        run: |
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          tag="v$version"
+          publish=false
+          if gh release view "$tag" >/dev/null 2>&1 && [ -z "$(npm view "$name@$version" version 2>/dev/null)" ]; then
+            publish=true
+          fi
+          echo "$tag: publish=$publish"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+      - run: npx --no-install release-please release-pr --repo-url="$GITHUB_REPOSITORY" --target-branch=main --token="$GH_TOKEN"
+
+  publish:
+    name: Publish to npm
+    needs: release-please
+    # A failure to open the next release PR must not hold back a tagged release.
+    if: ${{ !cancelled() && needs.release-please.outputs.publish == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # npm trusted publishing: npm verifies this workflow, no token is stored.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-please.outputs.tag }}
+      - uses: actions/setup-node@v4
+        with:
+          # Trusted publishing needs npm 11.5.1 or newer, which ships with Node 24.
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm publish --access public
