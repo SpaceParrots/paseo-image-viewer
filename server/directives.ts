@@ -21,7 +21,7 @@ const PHRASES: Readonly<Record<DirectiveAction, string>> = {
 export const AGENT_INSTRUCTIONS = [
   "This chat runs in Paseo with the Image viewer plugin, which can show image files to the user.",
   "Image files you create or modify during a turn appear in the chat on their own when the turn ends.",
-  "For anything else, use the show_image and open_image_panel tools if you have them.",
+  "For anything else, use the show_image, show_images and open_image_panel tools if you have them.",
   "Without those tools, write a directive on a line of its own, with an absolute path:",
   `"${PHRASES.chat}: <path>" shows an existing image inline in the chat.`,
   `"${PHRASES.panel}: <path>" opens it in the side panel on the right, next to the chat.`,

@@ -11,10 +11,18 @@ const savedGalleriesSchema = z.record(
   z.object({ workspaceId: z.string(), paths: z.array(z.string()) }),
 );
 
+function dataFolder(env: NodeJS.ProcessEnv): string {
+  return join(env.PASEO_HOME || join(homedir(), ".paseo"), "plugin-data", "paseo-image-viewer");
+}
+
 /** Where the galleries are saved: inside the Paseo home, next to Paseo's own data. */
 export function galleryFilePath(env: NodeJS.ProcessEnv = process.env): string {
-  const paseoHome = env.PASEO_HOME || join(homedir(), ".paseo");
-  return join(paseoHome, "plugin-data", "paseo-image-viewer", "galleries.json");
+  return join(dataFolder(env), "galleries.json");
+}
+
+/** Where earlier versions of the gallery images are kept. */
+export function versionsFolder(env: NodeJS.ProcessEnv = process.env): string {
+  return join(dataFolder(env), "versions");
 }
 
 /** Reads the saved galleries. A missing or damaged file is an empty start, not an error. */
