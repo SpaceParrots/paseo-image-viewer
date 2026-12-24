@@ -35,6 +35,47 @@ export function clampOffset(offset: Offset, image: Size, container: Size, scale:
   };
 }
 
+/** The offset that keeps the image point under `focus` in place when the scale changes by `ratio`. */
+export function zoomAround(offset: Offset, focus: Offset, ratio: number): Offset {
+  return { x: focus.x - (focus.x - offset.x) * ratio, y: focus.y - (focus.y - offset.y) * ratio };
+}
+
+/**
+ * Two panes side by side share one zoom. For a point given from the middle of the left pane, this
+ * is where it lies from the middle of the pane it is in.
+ */
+export function focusInPane(focus: Offset, paneWidth: number): Offset {
+  return focus.x > paneWidth / 2 ? { x: focus.x - paneWidth, y: focus.y } : focus;
+}
+
+/** The image pixel under a point of the container, or null when the point is beside the image. */
+export function toImagePoint(point: Point, image: Size, container: Size, scale: number, offset: Offset): Point | null {
+  const x = (point.x - container.width / 2 - offset.x) / scale + image.width / 2;
+  const y = (point.y - container.height / 2 - offset.y) / scale + image.height / 2;
+  return x >= 0 && y >= 0 && x <= image.width && y <= image.height ? { x, y } : null;
+}
+
+const SWIPE_MIN_DISTANCE = 50;
+
+/** Which way a finished drag turns the page: 1 for the next image, -1 for the previous, 0 for neither. */
+export function swipeDirection(dx: number, dy: number): -1 | 0 | 1 {
+  if (Math.abs(dx) < SWIPE_MIN_DISTANCE || Math.abs(dx) < Math.abs(dy) * 1.5) return 0;
+  return dx < 0 ? 1 : -1;
+}
+
+/** The part of a box that an image covers when it is fitted into it, as fractions of the box. */
+export function coveredPart(image: Pick<ImageRef, "width" | "height">, box: Size): Size {
+  if (!image.width || !image.height || !box.width || !box.height) return { width: 1, height: 1 };
+  const ratio = image.width / image.height / (box.width / box.height);
+  return ratio > 1 ? { width: 1, height: 1 / ratio } : { width: ratio, height: 1 };
+}
+
+/** How many tiles of at least `minWidth` fit side by side, and how wide each is then. */
+export function gridColumns(available: number, minWidth: number, gap: number): { columns: number; width: number } {
+  const columns = Math.max(1, Math.floor((available + gap) / (minWidth + gap)));
+  return { columns, width: Math.max(0, Math.floor((available - gap * (columns - 1)) / columns)) };
+}
+
 /** How large a thumbnail is drawn in the chat. A lone image is never drawn larger than it is. */
 export function thumbnailSize(image: Pick<ImageRef, "width" | "height">, alone: boolean): Size {
   const aspect = image.width && image.height ? image.width / image.height : FALLBACK_ASPECT;

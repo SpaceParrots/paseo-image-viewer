@@ -31,13 +31,20 @@ export const imageRefSchema = z.object({
 });
 export type ImageRef = z.infer<typeof imageRefSchema>;
 
-/** Timeline row contract. Bump `IMAGE_ROW_VERSION` when the data shape changes. */
+/** An image of a chat row. Its own caption is what tells several options apart. */
+const rowImageSchema = imageRefSchema.extend({ caption: z.string().nullish() });
+export type RowImage = z.infer<typeof rowImageSchema>;
+
+/**
+ * Timeline row contract. Rows of earlier releases stay in the chats, so new fields are optional;
+ * bump `IMAGE_ROW_VERSION` only for a change that old rows do not satisfy.
+ */
 export const IMAGE_ROW_KIND = "image-row";
 export const IMAGE_ROW_VERSION = 1;
 export const imageRowSchema = z.object({
-  images: z.array(imageRefSchema).min(1),
+  images: z.array(rowImageSchema).min(1),
   caption: z.string().nullable(),
-  /** `tool`: the agent called `show_image`. `detected`: found in the turn that just ended. */
+  /** `tool`: the agent called `show_image` or `show_images`. `detected`: found in the turn that just ended. */
   source: z.enum(["tool", "detected"]),
 });
 export type ImageRow = z.infer<typeof imageRowSchema>;

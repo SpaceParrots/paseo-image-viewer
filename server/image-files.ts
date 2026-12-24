@@ -11,9 +11,13 @@ import {
   isImagePath,
 } from "../shared/images";
 import { matchesImageFormat, readPixelSize } from "./image-format";
+import { shrinkPng } from "./png-thumbnail";
 
 /** Enough to reach the size header of every supported format, including JPEGs with large EXIF. */
 const HEADER_BYTES = 256 * 1024;
+
+/** Smaller files are sent as they are: scaling them down takes longer than it saves. */
+const MIN_BYTES_TO_SHRINK = 512 * 1024;
 
 /** A file the viewer will not show. The message is written for the person or agent who asked. */
 export class ImageFileError extends Error {
@@ -122,4 +126,27 @@ export async function loadImage(input: string): Promise<LoadedImage> {
   const path = resolveImagePath(input, null);
   const { image, bytes } = await asImageFileError(path, () => readChecked(path, (size) => size));
   return { image, mimeType: IMAGE_MIME_TYPES[imageExtension(path)], base64: bytes.toString("base64") };
+}
+
+export interface LoadedThumbnail {
+  mimeType: string;
+  base64: string;
+  /** False when the image was scaled down. */
+  original: boolean;
+}
+
+/** Loads an image for a preview of `maxEdge` pixels: scaled down if that helps, else the original. */
+export async function loadThumbnail(input: string, maxEdge: number): Promise<LoadedThumbnail> {
+  const path = resolveImagePath(input, null);
+  const { bytes } = await asImageFileError(path, () => readChecked(path, (size) => size));
+  const small =
+    imageExtension(path) === "png" && bytes.length > MIN_BYTES_TO_SHRINK ? await shrinkPng(bytes, maxEdge) : null;
+  const best = small && small.length < bytes.length ? small : bytes;
+  return { mimeType: IMAGE_MIME_TYPES[imageExtension(path)], base64: best.toString("base64"), original: best === bytes };
+}
+
+/** Two spellings of one file resolve to the same absolute path; keep the first. */
+export function uniqueByPath<Image extends ImageRef>(images: readonly Image[]): Image[] {
+  const seen = new Set<string>();
+  return images.filter((image) => !seen.has(image.path) && seen.add(image.path));
 }

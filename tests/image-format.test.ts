@@ -58,7 +58,37 @@ describe("matchesImageFormat", () => {
   });
 });
 
+/** The metadata segment in which cameras note how the picture has to be turned. */
+function exifSegment(orientation: number, littleEndian: boolean): Buffer {
+  const tiff = Buffer.alloc(26);
+  const u16 = (value: number, at: number) => (littleEndian ? tiff.writeUInt16LE(value, at) : tiff.writeUInt16BE(value, at));
+  const u32 = (value: number, at: number) => (littleEndian ? tiff.writeUInt32LE(value, at) : tiff.writeUInt32BE(value, at));
+  tiff.write(littleEndian ? "II" : "MM", 0, "latin1");
+  u16(42, 2);
+  u32(8, 4);
+  u16(1, 8);
+  u16(0x0112, 10);
+  u16(3, 12);
+  u32(1, 14);
+  u16(orientation, 18);
+  const body = Buffer.concat([Buffer.from("Exif\0\0", "latin1"), tiff]);
+  const head = Buffer.from([0xff, 0xe1, 0, 0]);
+  head.writeUInt16BE(body.length + 2, 2);
+  return Buffer.concat([head, body]);
+}
+
 describe("readPixelSize", () => {
+  it("reports a JPEG the way it is shown, turned as its camera noted", () => {
+    const photo = (orientation: number, littleEndian = true) => {
+      const plain = jpegHeader(4000, 3000);
+      return Buffer.concat([plain.subarray(0, 2), exifSegment(orientation, littleEndian), plain.subarray(2)]);
+    };
+    expect(readPixelSize(photo(6), "jpg")).toEqual({ width: 3000, height: 4000 });
+    expect(readPixelSize(photo(8, false), "jpg")).toEqual({ width: 3000, height: 4000 });
+    expect(readPixelSize(photo(3), "jpg")).toEqual({ width: 4000, height: 3000 });
+  });
+
+
   it("reads PNG, GIF, JPEG and WebP sizes", () => {
     expect(readPixelSize(pngHeader(1080, 1350), "png")).toEqual({ width: 1080, height: 1350 });
     expect(readPixelSize(gifHeader(320, 200), "gif")).toEqual({ width: 320, height: 200 });

@@ -14,6 +14,24 @@ export const readImageRpc = defineRpc({
 });
 
 /**
+ * Loads an image for a small preview, scaled down so that its longer side has `maxEdge` pixels
+ * where the daemon can do that and it saves something. Otherwise this is the original.
+ */
+export const readThumbnailRpc = defineRpc({
+  name: "image.thumbnail",
+  input: z.object({ path: z.string().min(1), maxEdge: z.number().int().min(16).max(2048) }),
+  /** `original`: these are the file's own bytes, so there is no need to load it again to enlarge it. */
+  output: z.object({ mimeType: z.string(), base64: z.string(), original: z.boolean() }),
+});
+
+/** The image as it is on disk now, and the earlier versions of it that were kept, newest first. */
+export const imageVersionsRpc = defineRpc({
+  name: "image.versions",
+  input: z.object({ path: z.string().min(1) }),
+  output: z.object({ current: imageRefSchema, versions: z.array(imageRefSchema) }),
+});
+
+/**
  * Adds an image to a workspace's gallery, makes it the current one and asks every connected app
  * to open the side panel. A relative `path` resolves against `cwd`.
  */
@@ -70,12 +88,20 @@ export const removeFromGalleryRpc = defineRpc({
   output: z.object({}),
 });
 
-/** Turns a workspace's side panel to the gallery of another session. */
+/** Turns a workspace's side panel to the gallery of another session, and to `path` in it if given. */
 export const focusSessionRpc = defineRpc({
   name: "gallery.focus",
-  input: z.object({ workspaceId: z.string().min(1), agentId: z.string().min(1) }),
+  input: z.object({ workspaceId: z.string().min(1), agentId: z.string().min(1), path: z.string().optional() }),
   output: z.object({}),
 });
+
+/** The images of every session of a workspace, one entry per session and file. */
+export const workspaceImagesRpc = defineRpc({
+  name: "gallery.workspace",
+  input: z.object({ workspaceId: z.string().min(1) }),
+  output: z.object({ entries: z.array(z.object({ agentId: z.string(), image: imageRefSchema })) }),
+});
+export type WorkspaceImage = z.infer<typeof workspaceImagesRpc.output>["entries"][number];
 
 const imagePathInput = z.object({ path: z.string().min(1) });
 

@@ -3,7 +3,13 @@
   "name": "Image viewer",
   "description": "See images in the chat, enlarge them, and keep one open in a side panel while you keep prompting",
   "icon": "assets/icon.png",
-  "media": [],
+  "media": [
+    "https://raw.githubusercontent.com/SpaceParrots/paseo-image-viewer/main/docs/screenshots/01-inline-gallery.png",
+    "https://raw.githubusercontent.com/SpaceParrots/paseo-image-viewer/main/docs/screenshots/02-side-panel-gallery.png",
+    "https://raw.githubusercontent.com/SpaceParrots/paseo-image-viewer/main/docs/screenshots/05-compare.png",
+    "https://raw.githubusercontent.com/SpaceParrots/paseo-image-viewer/main/docs/screenshots/06-pins.png",
+    "https://raw.githubusercontent.com/SpaceParrots/paseo-image-viewer/main/docs/screenshots/03-image-menu.png"
+  ],
   "requirements": {
     "paseo": ">=0.18.2"
   }

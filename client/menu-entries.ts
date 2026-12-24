@@ -13,6 +13,7 @@ export function revealLabel(platform: string | null): string {
  */
 export interface ImageMenuActions {
   openToSide?: () => void;
+  copyImage?: () => void;
   copyPath: () => void;
   copyRelativePath?: () => void;
   reveal: () => void;
@@ -31,6 +32,7 @@ export function imageMenuEntries(actions: ImageMenuActions, platform: string | n
   const groups: Action[][] = [
     [{ id: "open-to-side", label: "Open to the side", icon: "ArrowRightToLine", onSelect: actions.openToSide }],
     [
+      { id: "copy-image", label: "Copy image", icon: "Images", onSelect: actions.copyImage },
       { id: "copy-path", label: "Copy path", icon: "Copy", onSelect: actions.copyPath },
       { id: "copy-relative-path", label: "Copy relative path", icon: "Copy", onSelect: actions.copyRelativePath },
       { id: "reveal", label: revealLabel(platform), icon: "FolderOpen", onSelect: actions.reveal },

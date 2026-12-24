@@ -32,7 +32,7 @@ paseo plugin logs paseo-image-viewer
 Paseo compiles and runs the two halves of a plugin separately. They can only share what is in `shared/`.
 
 ```text
-agent ── show_image / open_image_panel ──┐
+agent ── show_image(s) / open_image_panel ┐
 agent reply ── directive lines ──────────┤
 turn ends ── files changed in the turn ──┤
                                          ▼
@@ -42,39 +42,46 @@ turn ends ── files changed in the turn ──┤
                     ├─ turn-watcher.ts   what to show when a turn ends
                     ├─ path-scan.ts      find image paths in text
                     ├─ directives.ts     the reply lines and the agent instructions
-                    ├─ agent-tools.ts    the two tools
+                    ├─ png-thumbnail.ts  scale PNGs down with nothing but zlib
+                    ├─ agent-tools.ts    the three tools
                     ├─ chat-rows.ts      append a row to the chat
                     ├─ viewer-store.ts   the gallery of each chat session
                     ├─ gallery-file.ts   save and load the galleries
+                    ├─ version-store.ts  copies of gallery images, to compare with
                     └─ file-actions.ts   rename, duplicate, delete, reveal
                                          │
         timeline row (image-row)         │  subscriptions: viewer.state, viewer.requests
-        RPC: image.read, viewer.show,    │
-        gallery.remove, gallery.focus,   │
+        RPC: image.*, viewer.show,       │
+        gallery.*, host.info,            │
         file.*                           │
                                          ▼
                     app half (client/)
                     ├─ image-row.tsx       the chat row
                     ├─ lightbox.tsx        the detail view
-                    ├─ viewer-panel.tsx    the side panel (gallery header and list)
+                    ├─ viewer-panel.tsx    the side panel (gallery header and browser)
+                    ├─ gallery-browser.tsx  all images as a grid or list, with search
                     ├─ session-switcher.tsx  pick the gallery of another chat
                     ├─ file-panel.tsx      the viewer as a tab of the Files browser
                     ├─ image-menu.tsx      the image menu and its dialogs
                     ├─ menu.tsx, controls.tsx, dialogs.tsx   popup menu, tooltips, dialogs
-                    ├─ image-stage.tsx     load one image and show it large
-                    ├─ zoomable-image.tsx  zoom controls and gestures
+                    ├─ image-stage.tsx     load one image and show it large, or compared
+                    ├─ compare-view.tsx    two images: slider, side by side, overlay
+                    ├─ pinnable-image.tsx  the large view with pins (pins.ts, pin-notes.tsx)
+                    ├─ zoomable-image.tsx  one image with zoom and gestures
+                    ├─ preview.tsx         small views, loaded when they come into sight
                     ├─ use-zoom.ts         zoom and pan state
-                    ├─ use-image.ts        fetch and cache image data
+                    ├─ use-image.ts        fetch image data (image-cache.ts keeps it, queue.ts paces previews)
                     ├─ geometry.ts         layout math without React
-                    └─ web.ts              keyboard, wheel, right-click and download, desktop and browser only
+                    └─ web.ts              keyboard, wheel, right-click, clipboard and download, desktop and browser only
 ```
 
-Four rules keep the plugin predictable:
+Five rules keep the plugin predictable:
 
 1. **No timeline transformers.** Paseo gives each chat item to the first transformer that claims it. A transformer here would break, or be broken by, plugins that restyle the chat. Image rows are appended from the daemon as plugin-owned items.
 2. **The daemon decides what is an image.** Every path goes through `describeImage`, which checks the extension, the size and the file's first bytes. The app never gets bytes that did not pass it.
 3. **File actions start from `describeImage` too, and only people trigger them.** Rename, duplicate, delete and reveal are RPCs behind the image menu. Do not expose them as agent tools, and do not let one overwrite an existing file.
 4. **Web-only APIs live in `client/web.ts`.** The project typechecks without the DOM library, because the same client code runs on iOS and Android. Guard with `Platform.OS === "web"`.
+5. **Every modal calls `useEscapeGuard`.** Paseo stops the running agent on Escape and hears the key before any plugin does. The guard is what tells it that the key is not meant for it.
 
 ## Code style
 
@@ -92,7 +99,7 @@ npm test
 
 Tests live in `tests/` and run under Vitest. They cover the daemon half and the layout math. Tests that touch the disk use a temporary directory and set file modification times explicitly; do not rely on the clock.
 
-The React components have no automated tests. If you change them, check the chat row (one image, several images, a missing file), the detail view, the gallery panel, the image menu and its dialogs by hand, in a dark and a light theme, and say in the pull request what you checked.
+The React components have no automated tests. If you change them, check the chat row (one image, several images, a missing file), the detail view, the gallery panel and its grid, comparing, pins, the image menu and its dialogs by hand, in a dark and a light theme, and say in the pull request what you checked.
 
 ## Pull requests
 
