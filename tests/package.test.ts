@@ -20,6 +20,17 @@ describe("published package", () => {
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([512, 512]);
   });
 
+  it("lists only screenshots that are in the repository", async () => {
+    const { media } = await readJson("paseo-plugin.json");
+    const base = "https://raw.githubusercontent.com/SpaceParrots/paseo-image-viewer/main/";
+    expect(media).not.toHaveLength(0);
+    for (const url of media as string[]) {
+      expect(url.startsWith(base)).toBe(true);
+      const png = await readFile(join(root, url.slice(base.length)));
+      expect(png.subarray(1, 4).toString("latin1")).toBe("PNG");
+    }
+  });
+
   it("can be published to npm", async () => {
     const pkg = await readJson("package.json");
     expect(pkg.private).toBeUndefined();
