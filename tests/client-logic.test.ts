@@ -13,6 +13,7 @@ describe("imageMenuEntries", () => {
     const all: ImageMenuActions = {
       ...required,
       openToSide: noop,
+      copyImage: noop,
       copyRelativePath: noop,
       download: noop,
       addToChat: noop,
@@ -21,6 +22,7 @@ describe("imageMenuEntries", () => {
     expect(ids(all)).toEqual([
       "open-to-side",
       "-",
+      "copy-image",
       "copy-path",
       "copy-relative-path",
       "reveal",

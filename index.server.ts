@@ -3,22 +3,26 @@ import { createAgentTools } from "./server/agent-tools";
 import { createShownImages } from "./server/chat-rows";
 import { AGENT_INSTRUCTIONS } from "./server/directives";
 import { deleteImage, duplicateImage, renameImage, revealImage } from "./server/file-actions";
-import { createGalleryWriter, galleryFilePath, readGalleries } from "./server/gallery-file";
-import { describeImage, loadImage, resolveImagePath } from "./server/image-files";
+import { createGalleryWriter, galleryFilePath, readGalleries, versionsFolder } from "./server/gallery-file";
+import { describeImage, loadImage, loadThumbnail, resolveImagePath } from "./server/image-files";
 import { createTurnWatcher } from "./server/turn-watcher";
+import { createVersionStore } from "./server/version-store";
 import { type ViewerStore, createViewerStore, workspaceSession } from "./server/viewer-store";
 import {
   deleteFileRpc,
   duplicateFileRpc,
   focusSessionRpc,
   hostInfoRpc,
+  imageVersionsRpc,
   panelRequestSubscription,
   readImageRpc,
+  readThumbnailRpc,
   removeFromGalleryRpc,
   renameFileRpc,
   revealFileRpc,
   showInPanelRpc,
   viewerStateSubscription,
+  workspaceImagesRpc,
 } from "./shared/rpc";
 
 /** Sends events to a subscriber. One that left mid-send must not take the plugin process down. */
@@ -50,13 +54,24 @@ export default function contribute(server: PluginServerContext) {
   const store = createViewerStore();
   const galleryFile = galleryFilePath();
   const writer = createGalleryWriter(galleryFile, store.snapshot);
+  const versions = createVersionStore(versionsFolder());
+  const keepVersions = () => {
+    versions
+      .sync(store.allImages())
+      .catch((error: unknown) => console.error("[image-viewer] could not keep image versions:", error));
+  };
   const restored = restoreGalleries(store, galleryFile)
     .catch((error: unknown) => console.error("[image-viewer] could not restore the galleries:", error))
     // Saving starts after the restore, so an early change cannot overwrite the saved file.
     .then(() => {
       // Covers what changed during the restore, and drops the files that are gone.
-      writer.schedule();
-      return store.onChange(writer.schedule);
+      // Versions also wait for the restore: until then their files would look abandoned.
+      const save = () => {
+        writer.schedule();
+        keepVersions();
+      };
+      save();
+      return store.onChange(save);
     });
 
   const shown = createShownImages();
@@ -64,6 +79,12 @@ export default function contribute(server: PluginServerContext) {
   const tools = createAgentTools(store, shown);
 
   server.handle(readImageRpc, ({ path }) => loadImage(path));
+  server.handle(readThumbnailRpc, ({ path, maxEdge }) => loadThumbnail(path, maxEdge));
+
+  server.handle(imageVersionsRpc, async ({ path }) => {
+    const current = await describeImage(path, null);
+    return { current, versions: await versions.list(current) };
+  });
 
   server.handle(showInPanelRpc, async ({ workspaceId, agentId, path, cwd }) => {
     const image = await describeImage(path, cwd);
@@ -79,10 +100,12 @@ export default function contribute(server: PluginServerContext) {
     return {};
   });
 
-  server.handle(focusSessionRpc, (session) => {
-    store.focus(session);
+  server.handle(focusSessionRpc, ({ path, ...session }) => {
+    store.focus(session, path);
     return {};
   });
+
+  server.handle(workspaceImagesRpc, ({ workspaceId }) => ({ entries: store.workspaceImages(workspaceId) }));
 
   server.handle(hostInfoRpc, () => ({ platform: process.platform }));
 
@@ -93,7 +116,13 @@ export default function contribute(server: PluginServerContext) {
 
   server.handle(renameFileRpc, async ({ path, name }) => {
     const image = await renameImage(path, name);
-    store.renameFile(resolveImagePath(path, null), image);
+    const oldPath = resolveImagePath(path, null);
+    // Both in one go: the versions are queued first, and no clean-up that still goes by the old
+    // path can get in between and take the moved ones for abandoned.
+    const moved = versions.rename(oldPath, image.path);
+    store.renameFile(oldPath, image);
+    // Losing the versions is no reason to report a rename that worked as failed.
+    await moved.catch((error: unknown) => console.error("[image-viewer] could not move image versions:", error));
     return { image };
   });
 

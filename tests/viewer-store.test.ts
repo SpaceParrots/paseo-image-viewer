@@ -235,3 +235,37 @@ describe("listeners", () => {
     expect(second).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("the workspace as a whole", () => {
+  it("lists the images of all its sessions with where they are from", () => {
+    const store = createViewerStore();
+    store.add(chat, image("a.png"));
+    store.add(other, image("a.png"));
+    store.add(elsewhere, image("c.png"));
+    expect(store.workspaceImages("ws").map((entry) => [entry.agentId, entry.image.name])).toEqual([
+      ["chat", "a.png"],
+      ["other", "a.png"],
+    ]);
+    expect(store.allImages()).toHaveLength(3);
+  });
+
+  it("turns to an image of another session", () => {
+    const store = createViewerStore();
+    store.show(chat, image("a.png"));
+    store.add(other, image("b.png"));
+    store.add(other, image("c.png"));
+    const listener = vi.fn();
+    store.subscribe("ws", listener);
+    store.focus(other, "/img/b.png");
+    expect(store.get("ws")).toMatchObject({ agentId: "other", currentPath: "/img/b.png", revision: 1 });
+    expect(listener).toHaveBeenCalledOnce();
+  });
+
+  it("only turns to the session when the image is not listed", () => {
+    const store = createViewerStore();
+    store.add(other, image("b.png"));
+    store.focus(chat);
+    store.focus(other, "/img/gone.png");
+    expect(store.get("ws")).toMatchObject({ agentId: "other", currentPath: "/img/b.png", revision: 0 });
+  });
+});

@@ -2,6 +2,7 @@ import { TextInput } from "@getpaseo/plugin/client/ui";
 import { type ReactNode, useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
 import type { Theme } from "./controls";
+import { useEscapeGuard } from "./use-escape-guard";
 
 function DialogButton({
   label,
@@ -46,6 +47,7 @@ function Dialog({
   children: ReactNode;
   actions: ReactNode;
 }) {
+  useEscapeGuard();
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
       <Pressable

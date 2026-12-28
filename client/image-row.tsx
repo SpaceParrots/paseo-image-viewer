@@ -1,14 +1,13 @@
 import { type PluginTimelineItemProps, useAgent } from "@getpaseo/plugin/client";
-import { Icon } from "@getpaseo/plugin/client/ui";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Image, Pressable, Text, View } from "react-native";
-import type { ImageRef, ImageRow } from "../shared/images";
+import { Pressable, Text, View } from "react-native";
+import type { ImageRef, ImageRow, RowImage } from "../shared/images";
 import type { Theme } from "./controls";
 import { type Point, thumbnailSize } from "./geometry";
 import { ImageMenu, type ImageMenuScope } from "./image-menu";
 import { imageFacts } from "./image-stage";
 import { Lightbox } from "./lightbox";
-import { type ImageUriState, useImageUri } from "./use-image";
+import { CHAT_PREVIEW_EDGE, Preview } from "./preview";
 import { onContextMenu } from "./web";
 
 function Thumbnail({
@@ -18,18 +17,13 @@ function Thumbnail({
   onPress,
   onMenu,
 }: {
-  image: ImageRef;
+  image: RowImage;
   alone: boolean;
   theme: Theme;
   onPress: () => void;
   /** Right-click, or a long press on touch screens. */
   onMenu: (anchor: Point) => void;
 }) {
-  const loaded = useImageUri(image);
-  const [undisplayable, setUndisplayable] = useState(false);
-  const state: ImageUriState = undisplayable
-    ? { status: "error", message: "This app cannot display this image format." }
-    : loaded;
   const size = thumbnailSize(image, alone);
 
   const ref = useRef<View>(null);
@@ -37,7 +31,7 @@ function Thumbnail({
   menuRef.current = onMenu;
   useEffect(() => onContextMenu(ref.current, (point) => menuRef.current(point)), []);
 
-  return (
+  const tile = (
     <Pressable
       ref={ref}
       accessibilityRole="imagebutton"
@@ -56,24 +50,15 @@ function Thumbnail({
         backgroundColor: theme.colors.surface1,
       }}
     >
-      {state.status === "ready" ? (
-        <Image
-          source={{ uri: state.uri }}
-          resizeMode="contain"
-          onError={() => setUndisplayable(true)}
-          style={{ width: "100%", height: "100%" }}
-        />
-      ) : state.status === "loading" ? (
-        <ActivityIndicator color={theme.colors.foregroundMuted} />
-      ) : (
-        <View style={{ alignItems: "center", gap: 6, padding: 10 }}>
-          <Icon name="ImageOff" size={18} color={theme.colors.foregroundMuted} />
-          <Text numberOfLines={3} style={{ fontSize: 11, textAlign: "center", color: theme.colors.foregroundMuted }}>
-            {state.message}
-          </Text>
-        </View>
-      )}
+      <Preview image={image} box={size} maxEdge={CHAT_PREVIEW_EDGE} theme={theme} />
     </Pressable>
+  );
+  if (!image.caption) return tile;
+  return (
+    <View style={{ width: size.width, maxWidth: "100%", gap: 4 }}>
+      {tile}
+      <Text style={{ fontSize: 12, lineHeight: 16, color: theme.colors.foreground }}>{image.caption}</Text>
+    </View>
   );
 }
 

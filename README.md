@@ -7,14 +7,16 @@ A [Paseo](https://paseo.sh) plugin that puts images where you are working: in th
 
 Built and maintained by [SpaceParrots](https://spaceparrots.de).
 
-![Six images an agent created in one turn, shown as a gallery under its reply](docs/screenshots/01-inline-gallery.png)
+![A landing page and three logo variants with captions, shown in the chat](docs/screenshots/01-inline-gallery.png)
 
 ## What you get
 
 - **Images in the chat.** When an agent creates or changes an image during a turn, it appears in the chat when the turn ends. You do not have to ask.
-- **A detail view.** Press an image in the chat to see it over the whole window. Zoom with the mouse wheel, the buttons or a double tap, and drag to pan.
-- **A side panel that is a gallery.** Say "open that image in Paseo" and the agent opens it in the panel on the right. The chat stays usable, so you can look at the image and write the next prompt at the same time. The panel collects the images of the chat session you are working in: step through them, jump to one from the list, and remove the ones you no longer need.
-- **A menu on every image.** Right-click an image in the chat, or press the three-dot button in a viewer, for the file actions you know from Paseo's Files browser: copy path, reveal in the file manager, download, add to chat, rename, duplicate, delete.
+- **A detail view.** Press an image in the chat to see it over the whole window. Zoom with the mouse wheel, the buttons, a pinch or a double tap, and drag to pan. Swipe or use the arrow keys for the next image.
+- **Before and after.** When an agent overwrites an image, compare the new version with the earlier ones: with a slider, side by side, or on top of each other. You can also compare any two images of a gallery.
+- **Pins.** Press a spot on an image, write what should change there, and put all notes with their pixel positions into the message box.
+- **A side panel that is a gallery.** Say "open that image in Paseo" and the agent opens it in the panel on the right. The chat stays usable, so you can look at the image and write the next prompt at the same time. The panel collects the images of the chat session you are working in: step through them, find one in a searchable grid of previews, and remove the ones you no longer need.
+- **A menu on every image.** Right-click an image in the chat, or press the three-dot button in a viewer, for the file actions you know from Paseo's Files browser: copy the image or its path, reveal in the file manager, download, add to chat, rename, duplicate, delete.
 - **An "Open with" choice in the Files browser.** Images you open from Paseo's Files browser can open in this viewer.
 - **No fight with other chat plugins.** The plugin adds its own rows to the chat and leaves every other row alone. It works alongside beautiful-chat and similar plugins that restyle the timeline. [Why this matters](#works-with-other-chat-plugins).
 
@@ -47,6 +49,7 @@ An image counts as "from this turn" when the agent mentioned its path and the fi
 | You say | What happens |
 | --- | --- |
 | "Show me `assets/logo.png`" | The image appears inline in the chat. |
+| "Show me three variants of the logo" | The agent can put several images in one row, each with its own caption. |
 | "Open the chart in Paseo" / "open it in the side panel" | The image opens in the side panel on the right. |
 
 ### Do it yourself
@@ -74,14 +77,37 @@ The side panel shows one gallery at a time. It turns to a session when you send 
 | Control | Effect |
 | --- | --- |
 | **‹** **›** | Previous or next image. The card between them shows the position, for example "3 of 12". |
-| The card with the file name | Opens the list of all images. Press one to jump to it, or **×** to remove it. Hover the card to see the full path. |
+| The card with the file name | Opens all images as a grid or a list of previews. Press one to jump to it, or **×** to remove it. Hover the card to see the full path. |
+| **Search images**, **Sort** | Finds images by any part of their path, and sorts by gallery order, date, name or file size. |
+| **This chat** / **All chats in this workspace** | Shown when other chats of the workspace have images too: picks from all of them at once. |
 | **Copy path** | Copies the full path of the image on display. |
 | **Remove from gallery** | Takes the image out of the gallery. The file stays on disk. |
 | **⋯** | Opens the image menu. |
 
-![The side panel with the list of all images in the gallery open](docs/screenshots/02-side-panel-gallery.png)
+![The side panel with all images of the gallery as a grid of previews](docs/screenshots/02-side-panel-gallery.png)
 
 A gallery holds up to 50 images; beyond that the oldest leave it. Galleries survive daemon restarts, and files that no longer exist, or cannot be read, are dropped when the daemon starts. Archiving a chat removes its gallery. The files stay on disk in every case.
+
+### Compare
+
+Press **Compare** in the bar below a large image. On the left is what the image is compared with: its latest earlier version if there is one, otherwise the image before it. Press the name at the top to choose another version or another image. Zooming and dragging moves both sides together.
+
+![The earlier and the current version of a landing page, compared with a slider](docs/screenshots/05-compare.png)
+
+The plugin keeps up to six versions of each image that is in a gallery. A version is kept when the image appears in the chat or is opened, so an image that was never shown before the agent changed it has no "before".
+
+### Pins
+
+Press **Pin notes to the image** in the same bar, then press the spots you want to talk about and write a note for each. **Add to chat** puts them into the message box as text, for example:
+
+```text
+Feedback on /work/landing.png (1200 × 800 px, measured from the top left):
+1. At x 300, y 400: Make this calmer
+```
+
+![Two numbered pins on an image, with a note for each below it](docs/screenshots/06-pins.png)
+
+You can edit the text before you send it. The image itself is not attached; the agent reads it from its path.
 
 ### The image menu
 
@@ -90,6 +116,7 @@ A gallery holds up to 50 images; beyond that the oldest leave it. Galleries surv
 | Entry | Effect |
 | --- | --- |
 | Open to the side | Opens the image in the side panel. |
+| Copy image | Puts the image on the clipboard, as PNG. Desktop app and browser only. |
 | Copy path / Copy relative path | The relative path starts at the workspace folder, or at the agent's working directory for images in a chat. It is offered only for images inside that folder. |
 | Reveal in Explorer / Reveal in Finder / Open containing folder | Shows the file in the file manager **of the machine the daemon runs on**. |
 | Download | Saves a copy through the app. Desktop app and browser only. |
@@ -105,9 +132,11 @@ Rename, duplicate and delete never overwrite another file.
 
 | Where | Input | Effect |
 | --- | --- | --- |
-| Detail view | `Esc` | Close |
+| Detail view | `Esc` | End the comparison, or close. The running agent is not interrupted. |
 | Detail view | `←` `→` | Previous or next image of the same chat row |
-| Any large view | Mouse wheel | Zoom in or out |
+| Side panel | `←` `→` | Previous or next image, after a click into the panel |
+| Any large view | Mouse wheel or pinch | Zoom in or out |
+| Any large view | Swipe sideways | Previous or next image, while the image fits the view |
 | Any large view | Double click or double tap | Switch between fit and 100% (200% for small images) |
 | Any large view | Drag | Pan, once the image is larger than the view |
 
@@ -115,7 +144,7 @@ Rename, duplicate and delete never overwrite another file.
 
 There are two routes from an agent to the viewer. You do not have to choose; the plugin offers both and the agent uses what it has.
 
-**Agent tools.** The plugin gives every agent two tools, `show_image` and `open_image_panel`. Tools act immediately, in the middle of a turn. Plugin tools follow Paseo's own agent tools setting, so they only reach agents when that setting is on. In recent Paseo versions it is on by default (**Settings → Host → Tools & prompts → Enable tools**). In Paseo 0.18.2 it is off by default, and you can turn it on with:
+**Agent tools.** The plugin gives every agent three tools: `show_image`, `show_images` for several images with a caption each, and `open_image_panel`. Tools act immediately, in the middle of a turn. Plugin tools follow Paseo's own agent tools setting, so they only reach agents when that setting is on. In recent Paseo versions it is on by default (**Settings → Host → Tools & prompts → Enable tools**). In Paseo 0.18.2 it is off by default, and you can turn it on with:
 
 ```bash
 paseo daemon config set daemon.mcp.injectIntoAgents true
@@ -145,7 +174,7 @@ This plugin registers no transformer. Its image rows are appended by the daemon 
 - Chat rows are a record of what was shown. After you rename or delete a file, older rows still point at the old path and show a message instead of the image.
 - Paseo's built-in image viewer cannot be opened from a plugin in Paseo 0.18.2. The plugin joins the Files browser as an "Open with" choice instead.
 - Tooltips and right-click need a pointer. On touch screens, long-press an image in the chat for its menu.
-- Images are sent to the app at full size, also for thumbnails. Chats with many very large images use more memory than a thumbnailing viewer would.
+- Previews of PNG files over 512 KB are scaled down before they are sent to the app. Smaller files, other formats and interlaced PNGs are sent at full size also for previews, but only once they are about to be seen.
 - Paseo does not tell a plugin which chat is on screen. The panel follows the chat you last sent a prompt in or opened an image from; after merely switching tabs, use the pills to change the gallery.
 - If the same workspace is open in several app windows or devices, a request to open the side panel opens it in all of them.
 - The file has to be on a local disk of the machine that runs the daemon. Images at `http(s)` URLs are not fetched, and network shares (`\\host\share\…`) are refused.
@@ -156,8 +185,8 @@ This plugin registers no transformer. Its image rows are appended by the daemon 
 - **What it reads.** The daemon half reads image files from the daemon machine's disk when the app asks for them. It accepts a path only if the extension is one of the supported image formats *and* the file's first bytes match that format, so the image RPC cannot be used to read a text file that was renamed to `.png`. Within those checks it reads any image the daemon's user can read: every app connected to your daemon is trusted to ask for images by path, the same way it is trusted to run agents.
 - **What it changes on disk.** Only what you ask for through the image menu: rename, duplicate and delete. Each of them passes the same image check first, stays inside the file's folder and never overwrites another file. **Reveal** starts the file manager of the daemon machine. Nothing in the plugin does any of this on its own, and agents have no tool for it.
 - **Where image data goes.** From the daemon to your Paseo app, over the connection Paseo already uses. Nowhere else. The plugin makes no network requests and has no telemetry.
-- **What it sends to your agent provider.** One short paragraph is appended to each agent's system prompt (the note about directive lines, under 200 tokens), and the two tool definitions when tools are enabled. Tool results are one line of text such as "Showing chart.png in the chat." Image contents are not sent to the provider by this plugin.
-- **What it stores.** Chat rows are stored by Paseo in the agent's timeline and contain the file's path, name, size, pixel dimensions and modification time. The galleries are saved as a list of file paths per chat session in `plugin-data/paseo-image-viewer/galleries.json` inside the Paseo home (`~/.paseo` unless `PASEO_HOME` says otherwise). Nothing else is persisted.
+- **What it sends to your agent provider.** One short paragraph is appended to each agent's system prompt (the note about directive lines, under 200 tokens), and the three tool definitions when tools are enabled. Tool results are one line of text such as "Showing chart.png in the chat." Image contents are not sent to the provider by this plugin.
+- **What it stores.** Chat rows are stored by Paseo in the agent's timeline and contain the file's path, name, size, pixel dimensions and modification time. The galleries are saved as a list of file paths per chat session in `plugin-data/paseo-image-viewer/galleries.json` inside the Paseo home (`~/.paseo` unless `PASEO_HOME` says otherwise). Copies of the gallery images, up to six versions of each and 500 MB in total, are kept in the `versions` folder next to it, so that they can be compared after an agent overwrites them. They are deleted when the image leaves every gallery, which includes removing it, deleting it through the image menu and archiving the chat. Nothing else is persisted.
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
@@ -177,8 +206,8 @@ The layout follows Paseo's plugin conventions:
 
 | Path | Runs in | Contents |
 | --- | --- | --- |
-| `index.server.ts`, `server/` | Daemon (Node) | File validation and reading, file actions, agent tools, the end-of-turn watcher, the galleries |
-| `index.client.tsx`, `client/` | Paseo app (React Native) | Chat row, detail view, gallery panel, file tab, image menu, zoom and pan |
+| `index.server.ts`, `server/` | Daemon (Node) | File validation and reading, file actions, agent tools, the end-of-turn watcher, the galleries, thumbnails and kept versions |
+| `index.client.tsx`, `client/` | Paseo app (React Native) | Chat row, detail view, gallery panel, file tab, image menu, zoom and pan, compare, pins |
 | `shared/` | Both | Zod contracts for RPCs, subscriptions and the chat row |
 | `tests/` | Vitest | Unit tests for everything that does not need a running app |
 

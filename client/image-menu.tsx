@@ -17,7 +17,7 @@ import { Menu } from "./menu";
 import { imageMenuEntries } from "./menu-entries";
 import { relativePath } from "./paths";
 import { useImageLoader } from "./use-image";
-import { canSaveFiles, saveAs } from "./web";
+import { canCopyImages, canSaveFiles, copyImage, saveAs } from "./web";
 
 /** Where a menu was opened: this decides which host is asked and what "relative" and "chat" mean. */
 export interface ImageMenuScope {
@@ -126,6 +126,7 @@ function OpenImageMenu({
                 showInPanel({ workspaceId, agentId: scope.agentId, path: image.path, cwd: null }).then(onOpenedToSide),
               )
           : undefined,
+      copyImage: canCopyImages() ? () => run(copyImage(loadImage(image)), "Image copied") : undefined,
       copyPath: () => run(copyText(image.path), "Path copied"),
       copyRelativePath: relative ? () => run(copyText(relative), "Relative path copied") : undefined,
       reveal: () => run(reveal({ path: image.path })),

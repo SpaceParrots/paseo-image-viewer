@@ -73,19 +73,44 @@ function bmpSize(bytes: Uint8Array): PixelSize | null {
   return { width: Math.abs(data.getInt32(18, true)), height: Math.abs(data.getInt32(22, true)) };
 }
 
-/** JPEG stores its size in a start-of-frame segment, somewhere after the metadata segments. */
+const ORIENTATION_TAG = 0x0112;
+
+/** True when the EXIF data in a JPEG segment says that the picture is shown lying on its side. */
+function isTurned(segment: Uint8Array): boolean {
+  if (segment.length < 16 || ascii(segment, 0, 4) !== "Exif") return false;
+  const tiff = view(segment.subarray(6));
+  const littleEndian = tiff.getUint16(0) === 0x4949;
+  const directory = tiff.getUint32(4, littleEndian);
+  if (directory + 2 > tiff.byteLength) return false;
+  const count = tiff.getUint16(directory, littleEndian);
+  for (let index = 0; index < count; index += 1) {
+    const entry = directory + 2 + index * 12;
+    if (entry + 12 > tiff.byteLength) return false;
+    if (tiff.getUint16(entry, littleEndian) === ORIENTATION_TAG) return tiff.getUint16(entry + 8, littleEndian) >= 5;
+  }
+  return false;
+}
+
+/**
+ * JPEG stores its size in a start-of-frame segment, somewhere after the metadata segments. Apps
+ * turn the picture as its EXIF data asks, so the size is reported the way it is shown.
+ */
 function jpegSize(bytes: Uint8Array): PixelSize | null {
   const data = view(bytes);
   let offset = 2;
+  let turned = false;
   while (offset + 9 < bytes.length) {
     if (bytes[offset] !== 0xff) return null;
     const marker = bytes[offset + 1];
     const isStartOfFrame =
       marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
     if (isStartOfFrame) {
-      return { width: data.getUint16(offset + 7), height: data.getUint16(offset + 5) };
+      const [height, width] = [data.getUint16(offset + 5), data.getUint16(offset + 7)];
+      return turned ? { width: height, height: width } : { width, height };
     }
-    offset += 2 + data.getUint16(offset + 2);
+    const end = offset + 2 + data.getUint16(offset + 2);
+    if (marker === 0xe1) turned ||= isTurned(bytes.subarray(offset + 4, end));
+    offset = end;
   }
   return null;
 }

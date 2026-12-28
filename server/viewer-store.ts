@@ -1,5 +1,5 @@
 import type { ImageRef } from "../shared/images";
-import type { PanelRequest, ViewerState } from "../shared/rpc";
+import type { PanelRequest, ViewerState, WorkspaceImage } from "../shared/rpc";
 
 /** A gallery keeps this many images; adding more drops the oldest. */
 export const GALLERY_LIMIT = 50;
@@ -92,8 +92,12 @@ export interface ViewerStore {
   add(session: Session, image: ImageRef): void;
   /** Adds an image, makes it the current one and turns the panel to this session. */
   show(session: Session, image: ImageRef): void;
-  /** Turns the workspace's panel to this session's gallery. */
-  focus(session: Session): void;
+  /** Turns the workspace's panel to this session's gallery, and to `path` if the gallery lists it. */
+  focus(session: Session, path?: string): void;
+  /** The images of every session of a workspace. */
+  workspaceImages(workspaceId: string): WorkspaceImage[];
+  /** The images of all galleries, one entry per session and file. */
+  allImages(): ImageRef[];
   /** Takes an image out of a session's gallery. The file stays on disk. */
   remove(agentId: string, path: string): void;
   /** Drops a session's gallery, as when its chat is archived. */
@@ -189,9 +193,22 @@ export function createViewerStore(): ViewerStore {
       );
     },
 
-    focus(session) {
-      if (turnTo(session)) notify(session.workspaceId);
+    focus(session, path) {
+      const refocused = turnTo(session);
+      const listed = galleries.get(session.agentId)?.images.some((entry) => entry.path === path);
+      if (path === undefined || !listed) {
+        if (refocused) notify(session.workspaceId);
+        return;
+      }
+      update(session, (gallery) => ({ ...gallery, currentPath: path, revision: gallery.revision + 1 }));
     },
+
+    workspaceImages: (workspaceId) =>
+      [...galleries]
+        .filter(([, gallery]) => gallery.workspaceId === workspaceId)
+        .flatMap(([agentId, gallery]) => gallery.images.map((image) => ({ agentId, image }))),
+
+    allImages: () => [...galleries.values()].flatMap((gallery) => gallery.images),
 
     remove(agentId, path) {
       const workspaceId = galleries.get(agentId)?.workspaceId;

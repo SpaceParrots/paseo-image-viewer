@@ -2,7 +2,7 @@ import type { PaseoApi } from "@getpaseo/client";
 import type { ImageRef } from "../shared/images";
 import { type ShownImages, appendImageRow } from "./chat-rows";
 import { parseDirectives } from "./directives";
-import { describeImage } from "./image-files";
+import { describeImage, uniqueByPath } from "./image-files";
 import { collectStrings, findImagePaths } from "./path-scan";
 import type { ViewerStore } from "./viewer-store";
 
@@ -58,12 +58,6 @@ async function describeExisting(paths: readonly string[], cwd: string): Promise<
     found.push(...results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : [])));
   }
   return found;
-}
-
-/** Two spellings of one file resolve to the same absolute path; keep the first. */
-function uniqueByPath(images: readonly ImageRef[]): ImageRef[] {
-  const seen = new Set<string>();
-  return images.filter((image) => !seen.has(image.path) && seen.add(image.path));
 }
 
 export interface TurnWatcher {

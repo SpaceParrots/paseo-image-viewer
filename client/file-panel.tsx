@@ -8,8 +8,8 @@ import { IconButton } from "./controls";
 import { ImageCard } from "./gallery-header";
 import type { Point } from "./geometry";
 import { type FileChange, ImageMenu } from "./image-menu";
-import { StageMessage } from "./image-stage";
-import { ZoomableImage } from "./zoomable-image";
+import { PinnableImage } from "./pinnable-image";
+import { StageMessage } from "./stage-message";
 
 /**
  * The viewer as a file tab: what opens when an image is opened from Paseo's Files browser with
@@ -76,11 +76,12 @@ export function ImageFilePanel({ file, workspaceId, theme, host }: PluginFilePan
       ) : undisplayable === file.path ? (
         <StageMessage text={`This app cannot display ${file.name}.`} theme={theme} danger />
       ) : (
-        <ZoomableImage
+        <PinnableImage
           key={url.url}
           image={image}
           uri={url.url}
           theme={theme}
+          agentId={null}
           onError={() => setUndisplayable(file.path)}
         />
       )}
