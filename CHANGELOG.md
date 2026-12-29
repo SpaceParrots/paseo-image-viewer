@@ -2,6 +2,28 @@
 
 Notable changes to this project. Entries after 0.3.0 are generated from the commit messages by [release-please](https://github.com/googleapis/release-please). Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.0](https://github.com/SpaceParrots/paseo-image-viewer/compare/v0.3.0...v0.4.0) (2026-12-28)
+
+
+### Features
+
+* add an icon for the plugin library ([77de89f](https://github.com/SpaceParrots/paseo-image-viewer/commit/77de89f3972fb04cf278a11a0e7a519c250fa2a3))
+* add the show_images tool with a caption per image ([944a843](https://github.com/SpaceParrots/paseo-image-viewer/commit/944a843c2d41bec2d69e7470f9faef8743d63c1f))
+* compare versions, pin notes and browse images in a grid ([22accd8](https://github.com/SpaceParrots/paseo-image-viewer/commit/22accd8b345bfb8cc2a5472b258fc5a10b8db4fd))
+* compare versions, pin notes and browse images in a grid ([944a843](https://github.com/SpaceParrots/paseo-image-viewer/commit/944a843c2d41bec2d69e7470f9faef8743d63c1f))
+* copy the image itself, step with arrow keys, pinch and swipe ([944a843](https://github.com/SpaceParrots/paseo-image-viewer/commit/944a843c2d41bec2d69e7470f9faef8743d63c1f))
+* pin notes to an image and add them to the chat ([944a843](https://github.com/SpaceParrots/paseo-image-viewer/commit/944a843c2d41bec2d69e7470f9faef8743d63c1f))
+* plugin icon and automated npm releases ([38fae1d](https://github.com/SpaceParrots/paseo-image-viewer/commit/38fae1db41d4bfdeebc4ffb7cf19aaf90b2cd807))
+* show a soft checkerboard behind transparent images ([944a843](https://github.com/SpaceParrots/paseo-image-viewer/commit/944a843c2d41bec2d69e7470f9faef8743d63c1f))
+* show the gallery as a searchable grid, also across the workspace ([944a843](https://github.com/SpaceParrots/paseo-image-viewer/commit/944a843c2d41bec2d69e7470f9faef8743d63c1f))
+
+
+### Bug Fixes
+
+* keep Escape in the viewer from interrupting the running agent ([944a843](https://github.com/SpaceParrots/paseo-image-viewer/commit/944a843c2d41bec2d69e7470f9faef8743d63c1f))
+* load previews only when needed and scale large PNGs down ([944a843](https://github.com/SpaceParrots/paseo-image-viewer/commit/944a843c2d41bec2d69e7470f9faef8743d63c1f))
+* report the size of rotated JPEGs the way they are shown ([944a843](https://github.com/SpaceParrots/paseo-image-viewer/commit/944a843c2d41bec2d69e7470f9faef8743d63c1f))
+
 ## [0.3.0] - 2026-12-02
 
 ### Changed
